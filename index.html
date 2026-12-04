@@ -7,7 +7,12 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="にゃんどく" />
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <style data-no-zoom>html{touch-action:pan-x pan-y}</style>
+    <script data-no-zoom>
+      ['gesturestart','gesturechange','gestureend'].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault()})});
+      document.addEventListener('touchmove',function(e){if(e.touches.length>1)e.preventDefault()},{passive:false});
+    </script>
     <meta name="theme-color" content="#f3d98b" />
     <!-- 相対パスにしておくと、GitHub Pages のサブパス配信でもそのまま解決される -->
     <link rel="icon" type="image/png" href="./cats/normal.png" />
