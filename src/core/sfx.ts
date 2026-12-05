@@ -7,6 +7,9 @@
 //
 // BGM は Suno で作った曲（src/assets/bgm/main.mp3）を <audio> でループする。
 
+import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
+import { isNativeApp } from '../native/platform';
+
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let bgmBus: GainNode | null = null;
@@ -209,6 +212,14 @@ if (typeof document !== 'undefined') {
 
 function buzz(pattern: number | number[]): void {
   if (muted) return;
+  if (isNativeApp) {
+    // iOS の WebView では navigator.vibrate が効かないので、ネイティブの触覚を使う。
+    const total = Array.isArray(pattern) ? pattern.length : 1;
+    const style = total >= 5 ? NotificationType.Success : total >= 3 ? NotificationType.Warning : null;
+    if (style) void Haptics.notification({ type: style }).catch(() => undefined);
+    else void Haptics.impact({ style: ImpactStyle.Light }).catch(() => undefined);
+    return;
+  }
   if (typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate(pattern);
 }
 

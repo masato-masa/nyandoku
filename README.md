@@ -263,3 +263,19 @@ Lv80 が 6x6 で難易度 69 になるように、**小さい盤でも高難易�
 
 自前の実装。meowdoku のコードは使っていない（非公開のため使えない）。
 参照した配色・寸法は、公開されている Web ページから計測した数値。
+
+## iPhone / Android アプリ（Capacitor）
+
+Web 版を Capacitor で包んでいる。Web 版（GitHub Pages）の `npm run build` / `npm run deploy` は従来どおりで、アプリ用は別コマンド・別出力。
+
+| コマンド | 内容 |
+|---|---|
+| `npm run build:app` | アプリ用ビルド（`vite build --mode app`、相対 base、出力 `dist-app/`） |
+| `npm run cap:sync` | 上のビルド + `cap sync`（`ios/` `android/` に反映） |
+| `npm run icons` | `public/icon-512.png` から `assets/` を作り、`@capacitor/assets` で iOS/Android のアイコン・スプラッシュを生成 |
+
+- **アプリ ID `com.masatomasa.nyandoku`・アプリ名は仮置き（変更前提）。** App Store Connect に登録する前なら変えてよい（`capacitor.config.ts`、`ios/App/App.xcodeproj` の `PRODUCT_BUNDLE_IDENTIFIER`、`android/app/build.gradle`、`codemagic.yaml`）。
+- 広告は `src/native/ads.ts`（AdMob 公式プラグイン `@capacitor-community/admob`）。ブラウザ版では何もしない。**既定は Google のテスト用 ID。** 本番 ID は git に入れず、クラウドビルドの環境変数（`ADMOB_IOS_APP_ID`・`VITE_ADMOB_INTERSTITIAL_IOS`）か、手元なら `.env.app.local` に書く。
+- iOS のビルドは Mac が必要。**Windows では `codemagic.yaml`（クラウドの Mac）でビルド**する。手順は `store/SUBMIT.md`、ストア用資料は `store/`。
+- 触覚は `@capacitor/haptics`（iOS は `navigator.vibrate` が効かないため）。ブラウザでは従来どおり `navigator.vibrate`。
+- `privacy.html` は `public/` にあり、Web 版のデプロイで https://masato-masa.github.io/nyandoku/privacy.html に載る。

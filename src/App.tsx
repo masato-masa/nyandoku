@@ -15,6 +15,7 @@ import {
 } from './core/game';
 import { difficultyBand } from './core/puzzle';
 import { rankAfterClear } from './core/rank';
+import { maybeShowInterstitial } from './native/ads';
 import { peekLevel, prefetchLevel, requestLevel } from './core/puzzleClient';
 import { sfx } from './core/sfx';
 import { Board, type PaintMode } from './ui/Board';
@@ -527,7 +528,10 @@ export default function App() {
               <button
                 className="sheet-btn"
                 type="button"
-                onClick={() => goToLevel(state.level + 1)}
+                onClick={() => {
+                  maybeShowInterstitial(state.level);
+                  goToLevel(state.level + 1);
+                }}
               >
                 つぎへ
               </button>
