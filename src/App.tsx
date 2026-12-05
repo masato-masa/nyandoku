@@ -285,7 +285,7 @@ export default function App() {
   }, []);
 
   const clearProgress = useCallback(() => {
-    if (!window.confirm('きろくを ぜんぶ けしますか？')) return;
+    if (!window.confirm('記録をすべて消しますか？')) return;
     try {
       localStorage.removeItem(STORAGE_KEY);
     } catch {
@@ -397,7 +397,7 @@ export default function App() {
               className="icon-btn"
               type="button"
               onClick={() => setSheet('help')}
-              aria-label="遊びかた"
+              aria-label="遊び方"
             >
               <HelpIcon />
             </button>
@@ -505,10 +505,10 @@ export default function App() {
               </p>
               {/* 進み具合の節目。10 面ごとに段が上がる（ND-5） */}
               {rank.rankedUp ? (
-                <p className="banner-rank banner-rank-up">ねこ段 {rank.rank} にあがった！</p>
+                <p className="banner-rank banner-rank-up">ねこ段 {rank.rank} に上がった！</p>
               ) : (
                 <p className="banner-rank">
-                  ねこ段 {rank.rank} · つぎの段まで あと {rank.toNext} 面
+                  ねこ段 {rank.rank} · 次の段まであと {rank.toNext} 面
                 </p>
               )}
               {askSurvey && (
@@ -533,7 +533,7 @@ export default function App() {
                   goToLevel(state.level + 1);
                 }}
               >
-                つぎへ
+                次へ
               </button>
               <button className="sheet-link" type="button" onClick={goHome}>
                 ホームへ

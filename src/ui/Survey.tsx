@@ -20,9 +20,9 @@ const QUESTIONS: Array<{
   text: string;
   labels: [string, string];
 }> = [
-  { key: 'mastery', text: 'じぶんの ちからで とけた かんじ？', labels: ['ぜんぜん', 'とても'] },
-  { key: 'curiosity', text: 'つぎの めんも やってみたい？', labels: ['ぜんぜん', 'とても'] },
-  { key: 'challenge', text: 'むずかしさは どうだった？', labels: ['かんたん', 'むずかしい'] },
+  { key: 'mastery', text: '自分の力で解けた？', labels: ['まったく', 'とても'] },
+  { key: 'curiosity', text: '次の面も遊びたい？', labels: ['まったく', 'とても'] },
+  { key: 'challenge', text: '難しさはどうだった？', labels: ['簡単', '難しい'] },
 ];
 
 export function Survey({ onDone, onSkip }: SurveyProps) {
@@ -52,7 +52,7 @@ export function Survey({ onDone, onSkip }: SurveyProps) {
   };
 
   return (
-    <div className="survey" role="group" aria-label="かんそう">
+    <div className="survey" role="group" aria-label="感想">
       <p className="survey-q">
         {q.text} <span className="survey-step">{step + 1}/{QUESTIONS.length}</span>
       </p>

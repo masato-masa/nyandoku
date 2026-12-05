@@ -45,14 +45,14 @@ function Sheet({ className, children }: { className?: string; children: React.Re
 }
 
 const HELP_RULES = [
-  '数字は、その壁のまわり 8 マスにいる猫の数です。',
-  '猫は、数字が書かれた壁のとなりにだけ置けます。',
-  '猫は、自分のまわり 8 マスと、上下左右をまっすぐ（壁にぶつかるまで）見わたせます。',
-  '壁以外のマスをすべて猫の視界に入れるとクリアです。',
+  '数字は、その壁の周囲 8 マスにいる猫の数です。',
+  '猫は、数字が書かれた壁の周囲 8 マスにだけ置けます。',
+  '猫は、自分の周囲 8 マスと、上下左右の直線（壁まで）を見渡せます。',
+  '壁以外のすべてのマスが猫の視界に入ればクリアです。',
 ];
 
 const HELP_CONTROLS = [
-  'タップするたび ×（置かない印）→ 猫 → 空 と切りかわります。',
+  'タップするたびに ×（置かない印）→ 猫 → 空 と切り替わります。',
   'なぞると × をまとめて付けられます。× から始めると消しゴムになります。',
 ];
 
@@ -60,7 +60,7 @@ export function HelpSheet({ onClose }: { onClose: () => void }) {
   return (
     <Overlay key="help" onClose={onClose}>
       <Sheet>
-        <h2 className="sheet-title">遊びかた</h2>
+        <h2 className="sheet-title">遊び方</h2>
 
         <ul className="help-list">
           {HELP_RULES.map((r) => (
@@ -76,7 +76,7 @@ export function HelpSheet({ onClose }: { onClose: () => void }) {
         </ul>
 
         <button className="sheet-btn" type="button" onClick={onClose}>
-          とじる
+          閉じる
         </button>
       </Sheet>
     </Overlay>
@@ -123,7 +123,7 @@ export function SettingsSheet({ muted, onToggleMute, bgmOn, onToggleBgm, onClose
         </div>
 
         <button className="sheet-btn" type="button" onClick={onClose}>
-          とじる
+          閉じる
         </button>
       </Sheet>
     </Overlay>
@@ -140,7 +140,7 @@ interface DevSheetProps {
 
 /**
  * 開発者用。本番の操作導線には出さず、ホーム右下の小さなピルからだけ開く。
- * 「すきなステージへ飛ぶ」は到達していないレベルにも飛べる（動作確認用なので
+ * 「好きなステージへ飛ぶ」は到達していないレベルにも飛べる（動作確認用なので
  * わざと制限しない）。
  */
 export function DevSheet({ maxLevel, onJump, onOpenReport, onClearProgress, onClose }: DevSheetProps) {
@@ -156,7 +156,7 @@ export function DevSheet({ maxLevel, onJump, onOpenReport, onClearProgress, onCl
         <p className="dev-note">本番では使わない、動作確認用のボタンです。</p>
 
         <div className="sheet-row static">
-          <span>すきなステージへ</span>
+          <span>好きなステージへ</span>
           <input
             className="dev-input"
             type="number"
@@ -174,19 +174,19 @@ export function DevSheet({ maxLevel, onJump, onOpenReport, onClearProgress, onCl
           disabled={!ok}
           onClick={() => ok && onJump(level)}
         >
-          そのステージで はじめる
+          そのステージで始める
         </button>
 
         <button className="sheet-btn" type="button" onClick={onOpenReport}>
-          あそびのレポート
+          遊びのレポート
         </button>
 
         <button className="sheet-row danger" type="button" onClick={onClearProgress}>
-          きろくを ぜんぶ けす
+          記録をすべて消す
         </button>
 
         <button className="sheet-link" type="button" onClick={onClose}>
-          とじる
+          閉じる
         </button>
       </Sheet>
     </Overlay>
@@ -235,7 +235,7 @@ export function LevelSheet({ current, max, onPick, onClose }: LevelSheetProps) {
         </div>
 
         <button className="sheet-btn" type="button" onClick={onClose}>
-          とじる
+          閉じる
         </button>
       </Sheet>
     </Overlay>
@@ -265,7 +265,7 @@ export function ReportSheet({ onClose }: { onClose: () => void }) {
   return (
     <Overlay key="report" onClose={onClose}>
       <Sheet>
-        <h2 className="sheet-title">あそびのレポート</h2>
+        <h2 className="sheet-title">遊びのレポート</h2>
         {r.attempts === 0 ? (
           <p className="dev-note">まだ記録がありません。何面か遊ぶとここに出ます。</p>
         ) : (
@@ -307,11 +307,11 @@ export function ReportSheet({ onClose }: { onClose: () => void }) {
               </p>
             )}
 
-            <p className="report-note">かんそう {r.surveys} 件（1〜5）</p>
+            <p className="report-note">感想 {r.surveys} 件（1〜5）</p>
             <table className="report-table">
               <tbody>
-                <tr><td>じぶんの力で解けた（熟達）</td><td>{num(r.avgMastery)}</td></tr>
-                <tr><td>つぎもやりたい（好奇心）</td><td>{num(r.avgCuriosity)}</td></tr>
+                <tr><td>自分の力で解けた（熟達）</td><td>{num(r.avgMastery)}</td></tr>
+                <tr><td>次もやりたい（好奇心）</td><td>{num(r.avgCuriosity)}</td></tr>
                 <tr><td>難しさ（3 がちょうど）</td><td>{num(r.avgChallenge)} / ちょうど {pct(r.challengeFit)}</td></tr>
               </tbody>
             </table>
@@ -325,16 +325,16 @@ export function ReportSheet({ onClose }: { onClose: () => void }) {
           className="sheet-row danger"
           type="button"
           onClick={() => {
-            if (window.confirm('あそびの記録を けしますか？')) {
+            if (window.confirm('遊びの記録を消しますか？')) {
               clearPlayLog();
               onClose();
             }
           }}
         >
-          記録をけす
+          記録を消す
         </button>
         <button className="sheet-link" type="button" onClick={onClose}>
-          とじる
+          閉じる
         </button>
       </Sheet>
     </Overlay>

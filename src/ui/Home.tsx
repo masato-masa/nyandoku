@@ -3,7 +3,7 @@ import { Cat } from './Cat';
 import { GearIcon } from './icons';
 
 interface HomeProps {
-  /** 到達している最新レベル。「つづきから」の行き先。 */
+  /** 到達している最新レベル。「続きから」の行き先。 */
   maxLevel: number;
   onResume: () => void;
   onOpenLevels: () => void;
@@ -44,15 +44,15 @@ export function Home({
           <button className="home-btn primary" type="button" onClick={onResume}>
             {started ? (
               <>
-                つづきから
+                続きから
                 <span className="home-btn-sub">ステージ {maxLevel}</span>
               </>
             ) : (
-              'はじめる'
+              '始める'
             )}
           </button>
           <button className="home-btn" type="button" onClick={onOpenLevels}>
-            ステージを えらぶ
+            ステージを選ぶ
           </button>
         </div>
       </div>
