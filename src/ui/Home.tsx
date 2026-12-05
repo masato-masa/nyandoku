@@ -57,9 +57,12 @@ export function Home({
         </div>
       </div>
 
-      <button type="button" className="dev-pill" onClick={onOpenDev}>
-        テスト用
-      </button>
+      {/* アプリ版（vite build --mode app）には出さない。Web 版だけの開発者メニュー。 */}
+      {import.meta.env.MODE !== 'app' && (
+        <button type="button" className="dev-pill" onClick={onOpenDev}>
+          テスト用
+        </button>
+      )}
     </>
   );
 }
