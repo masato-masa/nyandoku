@@ -39,7 +39,6 @@ export function Home({
         </motion.div>
 
         <h1 className="home-title">にゃんどく</h1>
-        <p className="home-sub">ねこの しやで ぜんぶ みわたそう</p>
 
         <div className="home-buttons">
           <button className="home-btn primary" type="button" onClick={onResume}>
