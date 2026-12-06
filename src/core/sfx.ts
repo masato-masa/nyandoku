@@ -5,7 +5,8 @@
 // 参考にした癒し系パズルの気持ちよさは「音が短く、柔らかく、連鎖すると
 // 音程が上がる」ことで出ている。録音も再生速度で音程を上げて、猫が増えるほど高くする。
 //
-// BGM は Suno で作った曲（src/assets/bgm/main.mp3）を <audio> でループする。
+// BGM は Suno（有料プラン加入中に作成・ダウンロード、2026-12-06）で作った曲「Lilting Garden Path」（src/assets/bgm/main.mp3）を <audio> でループする。
+// 曲の終わりを頭に重ねて、つなぎ目の無いループに加工してある。
 
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { isNativeApp } from '../native/platform';
