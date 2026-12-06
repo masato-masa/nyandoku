@@ -1,7 +1,8 @@
 // 広告（AdMob）。アプリ版（Capacitor）でだけ動く。ブラウザ版は全部 no-op。
 //
 // 方針（全作品で共通）:
-//  - 出すのは画面下のバナー（320x50 固定）だけ。インタースティシャルは出さない。
+//  - 画面下のバナー（320x50 固定）を常に出す。加えてインタースティシャルを控えめに出す:
+//    クリア画面で「次へ」を押した直後だけ。4 面目から、3 クリアごと（時間の条件はなし）。
 //  - バナーの高さ（BANNER_H）＋セーフエリアぶんの余白を、起動直後から CSS で確保しておく
 //    （html.has-banner。styles.css）。読み込み前後でレイアウトが跳ねない。
 //  - 同意（UMP）→ ATT → SDK 初期化の順。同意が得られない・読み込み失敗でもゲームは止まらない。
@@ -19,11 +20,23 @@ const TEST_BANNER = {
 /** BannerAdSize.BANNER の高さ（dp = CSS px）。styles.css の --banner-h と同じ値。 */
 const BANNER_H = 50;
 
+const TEST_INTERSTITIAL = {
+  ios: 'ca-app-pub-3940256099942544/4411468910',
+  android: 'ca-app-pub-3940256099942544/1033173712',
+};
+
 const env = import.meta.env as Record<string, string | undefined>;
 const BANNER_ID: string =
   (nativePlatform === 'ios' ? env.VITE_ADMOB_BANNER_IOS : env.VITE_ADMOB_BANNER_ANDROID) ||
   (nativePlatform === 'ios' ? TEST_BANNER.ios : TEST_BANNER.android);
 const IS_TEST_ID = BANNER_ID.startsWith('ca-app-pub-3940256099942544/');
+const INTERSTITIAL_ID: string =
+  (nativePlatform === 'ios' ? env.VITE_ADMOB_INTERSTITIAL_IOS : env.VITE_ADMOB_INTERSTITIAL_ANDROID) ||
+  (nativePlatform === 'ios' ? TEST_INTERSTITIAL.ios : TEST_INTERSTITIAL.android);
+const IS_TEST_INTERSTITIAL = INTERSTITIAL_ID.startsWith('ca-app-pub-3940256099942544/');
+
+const FIRST_AD_LEVEL = 4; // これより前の面では出さない
+const EVERY_CLEARS = 3; // 何クリアごとに出すか
 
 // アプリ版は最初の描画前からバナー枠の余白を確保する（?bannerslot=1 はブラウザでの見た目確認用）。
 if (typeof document !== 'undefined' && (isNativeApp || new URLSearchParams(location.search).has('bannerslot'))) {
@@ -33,6 +46,19 @@ if (typeof document !== 'undefined' && (isNativeApp || new URLSearchParams(locat
 
 let admob: typeof import('@capacitor-community/admob') | null = null;
 let starting: Promise<void> | null = null;
+let ready = false;
+let loaded = false;
+let clearsSinceAd = 0;
+
+async function load(): Promise<void> {
+  if (!admob || !ready) return;
+  try {
+    await admob.AdMob.prepareInterstitial({ adId: INTERSTITIAL_ID, isTesting: IS_TEST_INTERSTITIAL });
+    loaded = true;
+  } catch {
+    loaded = false; // 読み込めなくてもゲームは続く。次のクリアで再挑戦する。
+  }
+}
 
 /** 起動時に 1 度呼ぶ。同意 → ATT → 初期化 → バナー表示。何が失敗しても例外は外に出さない。 */
 export function startAds(): Promise<void> {
@@ -55,6 +81,8 @@ export function startAds(): Promise<void> {
 
       if (!info.canRequestAds) return;
       await AdMob.initialize();
+      ready = true;
+      void load();
       await AdMob.showBanner({
         adId: BANNER_ID,
         isTesting: IS_TEST_ID,
@@ -67,6 +95,27 @@ export function startAds(): Promise<void> {
     }
   })();
   return starting;
+}
+
+/**
+ * クリア画面で「つぎへ」が押されたときに呼ぶ。出すべきなら出して true を返す。
+ * await しなくてよい（広告は画面の上に重なる）。
+ */
+export function maybeShowInterstitial(clearedLevel: number): void {
+  if (!isNativeApp) return;
+  clearsSinceAd += 1;
+  if (clearedLevel < FIRST_AD_LEVEL) return;
+  if (clearsSinceAd < EVERY_CLEARS) return;
+  if (!admob || !ready || !loaded) {
+    void load(); // 次回に備える
+    return;
+  }
+  const { AdMob } = admob;
+  clearsSinceAd = 0;
+  loaded = false;
+  AdMob.showInterstitial()
+    .catch(() => undefined)
+    .finally(() => void load());
 }
 
 /** 設定の「プライバシー設定」から呼ぶ（UMP で必要な場合のみ有効）。 */

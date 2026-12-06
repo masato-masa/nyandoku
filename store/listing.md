@@ -54,7 +54,7 @@
 ・猫が好きな人
 
 ■ 広告について
-無料で遊べるよう、画面の下にバナー広告を表示します（盤面やボタンには重なりません）。
+無料で遊べるよう、画面の下にバナー広告を表示し、ステージクリア後にも広告を表示することがあります（ゲーム中の盤面やボタンには重なりません）。
 ```
 
 ## 年齢レーティングの回答案（App Store Connect の質問票）
@@ -88,7 +88,7 @@ App Store Connect → アプリのプライバシー。**「はい、データ�
 
 ```
 This is a offline-capable logic puzzle game with its own procedurally generated levels (deterministic, solver-verified), native haptics, original art and sound. No login is required.
-Ads: Google AdMob banner ads are shown in a fixed strip at the bottom of the screen, reserved so they never overlap the board or buttons. The app shows the UMP consent form where required and the App Tracking Transparency prompt on first launch. The game is fully playable if tracking is denied.
+Ads: Google AdMob banner ads are shown in a fixed strip at the bottom of the screen (reserved so they never overlap the board or buttons), and interstitial ads only after clearing a stage (from stage 4, every 3 clears), never during play. The app shows the UMP consent form where required and the App Tracking Transparency prompt on first launch. The game is fully playable if tracking is denied.
 No demo account is needed.
 ```
 

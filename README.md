@@ -275,7 +275,7 @@ Web 版を Capacitor で包んでいる。Web 版（GitHub Pages）の `npm run 
 | `npm run icons` | `public/icon-512.png` から `assets/` を作り、`@capacitor/assets` で iOS/Android のアイコン・スプラッシュを生成 |
 
 - **アプリ ID `com.masatomasa.nyandoku`・アプリ名は仮置き（変更前提）。** App Store Connect に登録する前なら変えてよい（`capacitor.config.ts`、`ios/App/App.xcodeproj` の `PRODUCT_BUNDLE_IDENTIFIER`、`android/app/build.gradle`、`codemagic.yaml`）。
-- 広告は `src/native/ads.ts`（AdMob 公式プラグイン `@capacitor-community/admob`）。ブラウザ版では何もしない。**既定は Google のテスト用 ID。** 本番 ID は git に入れず、クラウドビルドの環境変数（`ADMOB_IOS_APP_ID`・`VITE_ADMOB_BANNER_IOS`）か、手元なら `.env.app.local` に書く。
+- 広告は `src/native/ads.ts`（AdMob 公式プラグイン `@capacitor-community/admob`）。ブラウザ版では何もしない。**既定は Google のテスト用 ID。** 本番 ID は git に入れず、クラウドビルドの環境変数（`ADMOB_IOS_APP_ID`・`VITE_ADMOB_BANNER_IOS`・`VITE_ADMOB_INTERSTITIAL_IOS`）か、手元なら `.env.app.local` に書く。
 - iOS のビルドは Mac が必要。**Windows では `codemagic.yaml`（クラウドの Mac）でビルド**する。手順は `store/SUBMIT.md`、ストア用資料は `store/`。
 - 触覚は `@capacitor/haptics`（iOS は `navigator.vibrate` が効かないため）。ブラウザでは従来どおり `navigator.vibrate`。
 - `privacy.html` は `public/` にあり、Web 版のデプロイで https://masato-masa.github.io/nyandoku/privacy.html に載る。

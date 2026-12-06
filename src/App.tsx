@@ -16,6 +16,7 @@ import {
 import { difficultyBand } from './core/puzzle';
 import { rankAfterClear } from './core/rank';
 import { peekLevel, prefetchLevel, requestLevel } from './core/puzzleClient';
+import { maybeShowInterstitial } from './native/ads';
 import { sfx } from './core/sfx';
 import { Board, type PaintMode } from './ui/Board';
 import { Cat, CAT_NORMAL_SRC } from './ui/Cat';
@@ -533,6 +534,7 @@ export default function App() {
                 type="button"
                 data-sfx="select"
                 onClick={() => {
+                  maybeShowInterstitial(state.level);
                   goToLevel(state.level + 1);
                 }}
               >
