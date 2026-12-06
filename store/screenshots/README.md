@@ -1,12 +1,15 @@
 # スクリーンショット
 
-`npm run build:app` のあと `npx vite preview --mode app --outDir dist-app --port 5180` を立て、Chrome のモバイル表示
-（deviceScaleFactor 3、Playwright で撮影）で保存した。**実機ではなくブラウザ表示**なので、アプリ内の ATT/広告は写っていない。
+`npm run build:app` のあと `npx vite preview --mode app --outDir dist-app --port 5180` を立て、Chrome（Playwright の
+`channel: 'chrome'`、幅 430×高さ 932、deviceScaleFactor 3、モバイル表示）で保存した。**実機ではなくブラウザ表示**なので、
+アプリ内の ATT・広告は写っていない。各面はヒントボタンで猫を置いて撮る（`?mute&level=N`）。
 
-| ファイル | サイズ | App Store の枠 |
-|---|---|---|
-| iphone-6.7-*.png | 1290×2796 | 6.7 インチ（必須。6.9 インチ枠にも流用可と案内される） |
-| iphone-6.5-*.png | 1242×2688 | 6.5 インチ（6.7 があれば省略可） |
+| ファイル | 内容 |
+|---|---|
+| iphone-6.7-01-home | ホーム |
+| iphone-6.7-02-stage12-playing | ステージ 12・途中（猫と視野） |
+| iphone-6.7-03-stage40-playing | ステージ 40・途中 |
+| iphone-6.7-04-stage5-clear | クリア画面 |
+| iphone-6.7-05-stage100-playing | ステージ 100・途中 |
 
-必要な枠: **6.9 / 6.7 インチのどちらか 1 組（最大 10 枚）**。iPad 版は出さない（`TARGETED_DEVICE_FAMILY = "1"` で iPhone 専用にしてあるので iPad のスクリーンショットは不要）。
-撮り直すときは、下のスクリプトの趣旨で、`?mute&level=N` を開いて撮る。盤面だけの絵なので 3〜5 枚あれば足りる（ステージ 1・12・40・100）。
+サイズは 1290×2796（6.7 インチ。App Store Connect は 6.9 インチ枠にも流用できる）。iPad 版は出さないので iPad の画像は不要。
