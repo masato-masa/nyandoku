@@ -24,6 +24,11 @@ workflows:
       node: 24
       xcode: latest
       cocoapods: default
+      # 証明書は Codemagic の Code signing identities（参照名 nyandoku-dist）に保管。
+      # プロファイルは API キーで自動作成される。
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.masatomasa.nyandoku
       vars:
         BUNDLE_ID: com.masatomasa.nyandoku
         XCODE_PROJECT: ios/App/App.xcodeproj
@@ -41,11 +46,9 @@ workflows:
           npx cap sync ios
       - name: 本番の AdMob アプリ ID を差し込む
         script: node scripts/set-admob-ids.mjs
-      - name: 署名の準備（App Store Connect API キーで自動）
+      - name: 署名の準備（Codemagic が保管した証明書とプロファイルを適用）
         script: |
           keychain initialize
-          app-store-connect fetch-signing-files "$BUNDLE_ID" \
-            --type IOS_APP_STORE --create
           keychain add-certificates
           xcode-project use-profiles
       - name: ビルド番号を TestFlight の最新 + 1 にする
