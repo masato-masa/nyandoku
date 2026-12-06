@@ -24,7 +24,7 @@ export function Home({
   return (
     <>
       <div className="home-top">
-        <button type="button" className="icon-btn" onClick={onOpenSettings} aria-label="設定">
+        <button type="button" className="icon-btn" data-sfx="open" onClick={onOpenSettings} aria-label="設定">
           <GearIcon />
         </button>
       </div>
@@ -41,7 +41,7 @@ export function Home({
         <h1 className="home-title">にゃんどく</h1>
 
         <div className="home-buttons">
-          <button className="home-btn primary" type="button" onClick={onResume}>
+          <button className="home-btn primary" type="button" data-sfx="select" onClick={onResume}>
             {started ? (
               <>
                 続きから
@@ -51,7 +51,7 @@ export function Home({
               '始める'
             )}
           </button>
-          <button className="home-btn" type="button" onClick={onOpenLevels}>
+          <button className="home-btn" type="button" data-sfx="open" onClick={onOpenLevels}>
             ステージを選ぶ
           </button>
         </div>
@@ -59,7 +59,7 @@ export function Home({
 
       {/* アプリ版（vite build --mode app）には出さない。Web 版だけの開発者メニュー。 */}
       {import.meta.env.MODE !== 'app' && (
-        <button type="button" className="dev-pill" onClick={onOpenDev}>
+        <button type="button" className="dev-pill" data-sfx="open" onClick={onOpenDev}>
           テスト用
         </button>
       )}

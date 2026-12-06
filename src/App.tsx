@@ -15,7 +15,6 @@ import {
 } from './core/game';
 import { difficultyBand } from './core/puzzle';
 import { rankAfterClear } from './core/rank';
-import { maybeShowInterstitial } from './native/ads';
 import { peekLevel, prefetchLevel, requestLevel } from './core/puzzleClient';
 import { sfx } from './core/sfx';
 import { Board, type PaintMode } from './ui/Board';
@@ -396,6 +395,7 @@ export default function App() {
             <button
               className="icon-btn"
               type="button"
+              data-sfx="open"
               onClick={() => setSheet('help')}
               aria-label="遊び方"
             >
@@ -404,6 +404,7 @@ export default function App() {
             <button
               className="icon-btn"
               type="button"
+              data-sfx="open"
               onClick={() => setSheet('settings')}
               aria-label="設定"
             >
@@ -447,18 +448,20 @@ export default function App() {
           <button
             className="tool"
             type="button"
+            data-sfx="off"
             onClick={doUndo}
             disabled={state.history.length === 0 || state.status !== 'playing'}
             aria-label="ひとつ戻す"
           >
             <UndoToolIcon />
           </button>
-          <button className="tool" type="button" onClick={doReset} aria-label="やり直す">
+          <button className="tool" type="button" data-sfx="off" onClick={doReset} aria-label="やり直す">
             <ResetToolIcon />
           </button>
           <button
             className="tool"
             type="button"
+            data-sfx="off"
             onClick={doHint}
             disabled={state.status !== 'playing'}
             aria-label="ヒント"
@@ -528,8 +531,8 @@ export default function App() {
               <button
                 className="sheet-btn"
                 type="button"
+                data-sfx="select"
                 onClick={() => {
-                  maybeShowInterstitial(state.level);
                   goToLevel(state.level + 1);
                 }}
               >

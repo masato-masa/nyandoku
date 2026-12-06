@@ -425,3 +425,18 @@
   font-size: 12px;
   color: var(--muted);
 }
+
+/* ---- 画面下のバナー広告の枠（アプリ版だけ。Web 版は html.has-banner が付かず不変） ----
+   バナーは WebView の上に重なるネイティブ部品なので、高さぶんの余白を最初から確保する。 */
+html.has-banner .app {
+  padding-bottom: calc(20px + var(--banner-h, 50px) + env(safe-area-inset-bottom));
+}
+html.has-banner .overlay {
+  padding-bottom: calc(24px + var(--banner-h, 50px) + env(safe-area-inset-bottom));
+}
+html.has-banner .sheet {
+  max-height: min(calc(100dvh - 48px - var(--banner-h, 50px) - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 620px);
+}
+html.has-banner .dev-pill {
+  bottom: calc(12px + var(--banner-h, 50px) + env(safe-area-inset-bottom));
+}

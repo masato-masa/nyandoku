@@ -299,7 +299,58 @@ export const sfx = {
     buzz([0, 40, 60, 80]);
   },
 
+  /** 汎用ボタン。柔らかい「ぽっ」。cross の録音を少し高く。 */
+  ui() {
+    if (!sample('cross', semis(5), 0.85)) tone({ freq: 440, duration: 0.05, type: 'triangle', gain: 0.03 });
+    buzz(6);
+  },
+
+  /** シートを開く。上向きの 1 音。 */
+  open() {
+    if (!sample('cross', semis(8), 0.9)) tone({ freq: 392, duration: 0.07, type: 'sine', gain: 0.03, slideTo: 523 });
+  },
+
+  /** シートを閉じる。下向きの 1 音。 */
+  close() {
+    if (!sample('cross', semis(-2), 0.8)) tone({ freq: 392, duration: 0.07, type: 'sine', gain: 0.025, slideTo: 294 });
+  },
+
+  /** ステージ選択・次へ。猫の録音を控えめに。 */
+  select() {
+    buzz(6);
+    if (!sample('cat', semis(LADDER_SEMIS[2] - 2), 0.6)) tone({ freq: LADDER[2], duration: 0.12, type: 'sine', gain: 0.05 });
+  },
+
   undo() {
     if (!sample('cross', semis(-5), 0.9)) tone({ freq: 420, duration: 0.08, type: 'sine', gain: 0.03, slideTo: 300 });
   },
 };
+
+/**
+ * 画面内の <button> を押したときの音を 1 か所で付ける。
+ * 個別に鳴らすもの（盤面・戻す・やり直す・ヒント・音の入切）は data-sfx="off"。
+ * data-sfx="open" | "close" | "select" で音を変えられる。
+ */
+export function installUiSounds(): void {
+  if (typeof document === 'undefined') return;
+  document.addEventListener(
+    'click',
+    (e) => {
+      const el = (e.target as Element | null)?.closest?.('button');
+      if (!el || (el as HTMLButtonElement).disabled) return;
+      switch (el.getAttribute('data-sfx')) {
+        case 'off':
+          return;
+        case 'open':
+          return sfx.open();
+        case 'close':
+          return sfx.close();
+        case 'select':
+          return sfx.select();
+        default:
+          return sfx.ui();
+      }
+    },
+    true,
+  );
+}

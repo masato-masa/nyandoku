@@ -6,7 +6,7 @@
 #   - チーム設定 > Integrations > App Store Connect に API キーを登録し、名前を "nyandoku-asc" にする
 #   - 環境変数グループ "nyandoku_secrets"（Secure にチェック）:
 #       ADMOB_IOS_APP_ID            AdMob の iOS アプリ ID（ca-app-pub-…~…）
-#       VITE_ADMOB_INTERSTITIAL_IOS AdMob の iOS インタースティシャル広告ユニット ID（ca-app-pub-…/…）
+#       VITE_ADMOB_BANNER_IOS       AdMob の iOS バナー広告ユニット ID（ca-app-pub-…/…）
 #       APP_STORE_APPLE_ID          App Store Connect のアプリの Apple ID（数字）
 #   上の 3 つが無いときは Google のテスト用広告のまま出来上がる（審査には出さないこと）。
 

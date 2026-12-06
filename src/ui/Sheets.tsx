@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { CAT_NORMAL_SRC } from './Cat';
+import { sfx } from '../core/sfx';
 import { buildReport, clearPlayLog, exportPlayLog } from '../core/playlog';
 
 /** 画面全体を覆う下地。ホームとプレイの両方から使う。 */
@@ -21,7 +22,10 @@ export function Overlay({
       exit={{ opacity: 0, pointerEvents: 'none' }}
       transition={{ duration: 0.2 }}
       onPointerDown={(e) => {
-        if (onClose && e.target === e.currentTarget) onClose();
+        if (onClose && e.target === e.currentTarget) {
+          sfx.close();
+          onClose();
+        }
       }}
     >
       {children}
@@ -75,7 +79,7 @@ export function HelpSheet({ onClose }: { onClose: () => void }) {
           ))}
         </ul>
 
-        <button className="sheet-btn" type="button" onClick={onClose}>
+        <button className="sheet-btn" type="button" onClick={onClose} data-sfx="close">
           閉じる
         </button>
       </Sheet>
@@ -106,6 +110,7 @@ export function SettingsSheet({ muted, onToggleMute, bgmOn, onToggleBgm, onClose
             role="switch"
             aria-checked={!muted}
             aria-label={muted ? '効果音を出す' : '効果音を消す'}
+            data-sfx="off"
             onClick={onToggleMute}
           />
         </div>
@@ -122,7 +127,7 @@ export function SettingsSheet({ muted, onToggleMute, bgmOn, onToggleBgm, onClose
           />
         </div>
 
-        <button className="sheet-btn" type="button" onClick={onClose}>
+        <button className="sheet-btn" type="button" onClick={onClose} data-sfx="close">
           閉じる
         </button>
       </Sheet>
@@ -172,6 +177,7 @@ export function DevSheet({ maxLevel, onJump, onOpenReport, onClearProgress, onCl
           className="sheet-btn"
           type="button"
           disabled={!ok}
+          data-sfx="select"
           onClick={() => ok && onJump(level)}
         >
           そのステージで始める
@@ -185,7 +191,7 @@ export function DevSheet({ maxLevel, onJump, onOpenReport, onClearProgress, onCl
           記録をすべて消す
         </button>
 
-        <button className="sheet-link" type="button" onClick={onClose}>
+        <button className="sheet-link" type="button" onClick={onClose} data-sfx="close">
           閉じる
         </button>
       </Sheet>
@@ -226,6 +232,7 @@ export function LevelSheet({ current, max, onPick, onClose }: LevelSheetProps) {
               className="sheet-row level-row"
               data-current={lv === current}
               data-cleared={lv < max}
+              data-sfx="select"
               onClick={() => onPick(lv)}
             >
               <span className="level-no">{lv}</span>
@@ -234,7 +241,7 @@ export function LevelSheet({ current, max, onPick, onClose }: LevelSheetProps) {
           ))}
         </div>
 
-        <button className="sheet-btn" type="button" onClick={onClose}>
+        <button className="sheet-btn" type="button" onClick={onClose} data-sfx="close">
           閉じる
         </button>
       </Sheet>
@@ -333,7 +340,7 @@ export function ReportSheet({ onClose }: { onClose: () => void }) {
         >
           記録を消す
         </button>
-        <button className="sheet-link" type="button" onClick={onClose}>
+        <button className="sheet-link" type="button" onClick={onClose} data-sfx="close">
           閉じる
         </button>
       </Sheet>
