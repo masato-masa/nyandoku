@@ -46,6 +46,24 @@ if (typeof document !== 'undefined' && (isNativeApp || new URLSearchParams(locat
 
 let admob: typeof import('@capacitor-community/admob') | null = null;
 let starting: Promise<void> | null = null;
+
+// UMP が「プライバシー設定（同意の取り消し）への入口を出せ」と言っているか。
+// 取れない・日本など不要の地域では false のまま（= 設定にボタンを出さない）。
+let privacyRequired = false;
+const privacyListeners = new Set<() => void>();
+function setPrivacyRequired(v: boolean): void {
+  if (privacyRequired === v) return;
+  privacyRequired = v;
+  privacyListeners.forEach((f) => f());
+}
+/** useSyncExternalStore 用。設定シートが「広告とプライバシーの設定」を出すか決めるのに使う。 */
+export const privacyOptionsStore = {
+  subscribe(f: () => void) {
+    privacyListeners.add(f);
+    return () => void privacyListeners.delete(f);
+  },
+  getSnapshot: (): boolean => privacyRequired,
+};
 let ready = false;
 let loaded = false;
 let clearsSinceAd = 0;
@@ -72,6 +90,8 @@ export function startAds(): Promise<void> {
       if (info.isConsentFormAvailable && info.status === AdmobConsentStatus.REQUIRED) {
         info = await AdMob.showConsentForm();
       }
+
+      setPrivacyRequired(String(info.privacyOptionsRequirementStatus) === 'REQUIRED');
 
       // 2. ATT（iOS）。まだ聞いていないときだけ。拒否されても広告は出せる（非パーソナライズ）。
       if (nativePlatform === 'ios') {
@@ -123,6 +143,8 @@ export async function openPrivacyOptions(): Promise<void> {
   if (!isNativeApp || !admob) return;
   try {
     await admob.AdMob.showPrivacyOptionsForm();
+    const info = await admob.AdMob.requestConsentInfo();
+    setPrivacyRequired(String(info.privacyOptionsRequirementStatus) === 'REQUIRED');
   } catch {
     /* 無視 */
   }

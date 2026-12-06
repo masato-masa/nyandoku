@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { openPrivacyOptions, privacyOptionsStore } from '../native/ads';
 import { motion } from 'motion/react';
 import { CAT_NORMAL_SRC } from './Cat';
 import { sfx } from '../core/sfx';
@@ -97,6 +98,8 @@ interface SettingsSheetProps {
 
 /** 設定。効果音と BGM の入切。増やすときもここに行を足す。 */
 export function SettingsSheet({ muted, onToggleMute, bgmOn, onToggleBgm, onClose }: SettingsSheetProps) {
+  // アプリ版で、UMP が必要と言った地域（EEA・英国など）にだけ出す。Web 版・日本では出ない。
+  const showPrivacy = useSyncExternalStore(privacyOptionsStore.subscribe, privacyOptionsStore.getSnapshot);
   return (
     <Overlay key="settings" onClose={onClose}>
       <Sheet>
@@ -126,6 +129,12 @@ export function SettingsSheet({ muted, onToggleMute, bgmOn, onToggleBgm, onClose
             onClick={onToggleBgm}
           />
         </div>
+
+        {showPrivacy && (
+          <button className="sheet-link" type="button" onClick={() => void openPrivacyOptions()}>
+            広告とプライバシーの設定
+          </button>
+        )}
 
         <button className="sheet-btn" type="button" onClick={onClose} data-sfx="close">
           閉じる
