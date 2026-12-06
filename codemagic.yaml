@@ -21,7 +21,7 @@ workflows:
     environment:
       groups:
         - nyandoku_secrets
-      node: 22
+      node: 24
       xcode: latest
       cocoapods: default
       vars:
