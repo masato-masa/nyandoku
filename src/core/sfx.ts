@@ -10,10 +10,10 @@
 
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { isNativeApp } from '../native/platform';
+import { createBgm } from '../ui/shared/bgm';
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
-let bgmBus: GainNode | null = null;
 
 /** 音を消したかどうか。設定シートから切り替え、次に開いたときも残す。 */
 const MUTE_KEY = 'nyandoku.muted';
@@ -32,7 +32,7 @@ const forceMute = typeof location !== 'undefined' && new URLSearchParams(locatio
 let muted = forceMute || loadMuted();
 
 const BGM_KEY = 'nyandoku.bgm';
-let bgmOn = (() => {
+const bgmWanted = (() => {
   if (forceMute) return false;
   try {
     return localStorage.getItem(BGM_KEY) !== '0';
@@ -60,9 +60,6 @@ function audio(): AudioContext | null {
     comp.attack.value = 0.003;
     comp.release.value = 0.15;
     master.connect(soften).connect(comp).connect(ctx.destination);
-    bgmBus = ctx.createGain();
-    bgmBus.gain.value = BGM_GAIN;
-    bgmBus.connect(ctx.destination);
     loadSamples(ctx);
   }
   if (ctx.state === 'suspended') void ctx.resume();
@@ -107,7 +104,7 @@ type SampleName = 'cat' | 'cross' | 'conflict' | 'win';
 const sampleUrls = import.meta.glob('../assets/sfx/*.wav', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const buffers = new Map<SampleName, AudioBuffer>();
 /** 録音はピーク 0.9 にそろえてあるので、役割に合わせて下げる。 */
-const SAMPLE_GAIN: Record<SampleName, number> = { cat: 0.42, cross: 0.22, conflict: 0.3, win: 0.7 };
+const SAMPLE_GAIN: Record<SampleName, number> = { cat: 0.42, cross: 0.22, conflict: 0.22, win: 0.7 };
 
 function loadSamples(ac: AudioContext): void {
   for (const [path, url] of Object.entries(sampleUrls)) {
@@ -151,100 +148,11 @@ const semis = (n: number): number => Math.pow(2, n / 12);
 const LADDER_SEMIS = [0, 2, 4, 7, 9, 12, 14, 16, 19];
 
 // ---- BGM ----
-
-/** BGM の音量。効果音の下で、考えるのを邪魔しない小ささ（約 −20dB）。 */
-const BGM_GAIN = 0.1;
+// 部品は shared-ui の bgm.ts（開いた瞬間に鳴らそうとし、ブラウザが止めたら最初のタッチ/キーで始める）。
 const bgmUrl = Object.values(
   import.meta.glob('../assets/bgm/main.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>,
 )[0];
-let bgmEl: HTMLAudioElement | null = null;
-let bgmNode: MediaElementAudioSourceNode | null = null;
-let retryArmed = false;
-
-function bgmElement(): HTMLAudioElement | null {
-  if (!bgmUrl || typeof Audio === 'undefined') return null;
-  if (!bgmEl) {
-    bgmEl = new Audio(bgmUrl);
-    bgmEl.preload = 'auto';
-    bgmEl.loop = true;
-  }
-  return bgmEl;
-}
-
-function startBgm(): void {
-  if (!bgmOn) return;
-  const el = bgmElement();
-  const ac = audio();
-  if (!el || !ac || !bgmBus) return;
-  if (!bgmNode) {
-    bgmNode = ac.createMediaElementSource(el);
-    bgmNode.connect(bgmBus);
-  }
-  // すでに鳴っていれば何もしない（二重に始めない・音量の谷を作らない）
-  if (!el.paused && ac.state === 'running') return;
-  bgmBus.gain.cancelScheduledValues(ac.currentTime);
-  bgmBus.gain.setValueAtTime(0.0001, ac.currentTime);
-  startBgmEnvelope();
-  if (el.paused) void el.play().catch(() => armRetry());
-}
-
-// ---- ループの継ぎ目を目立たせない: 曲の終わり約 2.5 秒で音量を下げ、頭の約 2.5 秒で上げる ----
-// <audio loop> の素の折り返しだとプチッと鳴るので、音量を曲の位置から決める（上限は BGM_GAIN）。
-const BGM_EDGE_FADE = 2.5;
-let bgmEnvTimer = 0;
-let bgmPlayStart = 0;
-function bgmEnvelope(): void {
-  const el = bgmEl;
-  if (!el || !ctx || !bgmBus || el.paused) return;
-  const d = el.duration;
-  // 再生を始めた（再開した）直後は 1.2 秒かけて上げる
-  let k = Math.min(1, (performance.now() - bgmPlayStart) / 1200);
-  if (Number.isFinite(d) && d > BGM_EDGE_FADE * 2) {
-    k = Math.min(k, el.currentTime / BGM_EDGE_FADE, (d - el.currentTime) / BGM_EDGE_FADE);
-  }
-  k = Math.max(0, Math.min(1, k));
-  bgmBus.gain.setTargetAtTime(BGM_GAIN * k * k, ctx.currentTime, 0.03);
-}
-function startBgmEnvelope(): void {
-  if (bgmEnvTimer || !bgmEl) return;
-  bgmEl.addEventListener('playing', () => {
-    bgmPlayStart = performance.now();
-  });
-  bgmPlayStart = performance.now();
-  bgmEnvTimer = window.setInterval(bgmEnvelope, 50);
-}
-
-function armRetry(): void {
-  if (retryArmed || typeof window === 'undefined') return;
-  retryArmed = true;
-  const events = ['pointerdown', 'keydown'];
-  const go = (): void => {
-    for (const ev of events) window.removeEventListener(ev, go, true);
-    retryArmed = false;
-    window.setTimeout(startBgm, 0);
-  };
-  for (const ev of events) window.addEventListener(ev, go, true);
-}
-
-if (typeof document !== 'undefined') {
-  // ページを開いた時点から読み始め、最初の操作で流れ始める。
-  if (bgmOn) {
-    bgmElement();
-    // アプリ版（Capacitor）は起動直後から流す。iOS の WebView は <audio> の自動再生を許している。
-    // それでも AudioContext が止まったままなら、最初のタップで始める（下の armRetry）。
-    // ブラウザ版は自動再生の制限があるので、最初の操作まで待つ。
-    armRetry();
-    if (isNativeApp && !document.hidden) startBgm();
-  }
-  // 別のタブやアプリに移ったら止め、戻ったら続きから流す。
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) bgmEl?.pause();
-    else if (bgmOn && bgmNode) {
-      void ctx?.resume().catch(() => undefined);
-      void bgmEl?.play().catch(() => armRetry());
-    }
-  });
-}
+const bgm = createBgm({ url: bgmUrl, on: bgmWanted, native: isNativeApp });
 
 function buzz(pattern: number | number[]): void {
   if (muted) return;
@@ -275,21 +183,20 @@ export const sfx = {
     return muted;
   },
   isBgmOn() {
-    return bgmOn;
+    return bgm.isOn();
   },
   setBgmOn(value: boolean) {
-    bgmOn = value;
     try {
       localStorage.setItem(BGM_KEY, value ? '1' : '0');
     } catch {
       /* 保存できなくても、その場の入切は効いている */
     }
-    if (value) startBgm();
-    else bgmEl?.pause();
+    bgm.setOn(value && !forceMute);
   },
   /** ユーザー操作の中で一度呼んでおくと、以降の再生が確実になる。 */
   unlock() {
     audio();
+    bgm.start();
   },
 
   /** step はドラッグ中に塗った枚数。少しずつ音程を上げると連打が心地よくなる。 */
@@ -313,10 +220,9 @@ export const sfx = {
   },
 
   conflict() {
-    buzz([0, 22, 45, 22]);
+    buzz([0, 16, 40, 16]);
     if (sample('conflict')) return;
-    tone({ freq: 233, duration: 0.09, type: 'triangle', gain: 0.05 });
-    tone({ freq: 196, duration: 0.13, type: 'triangle', gain: 0.05, delay: 0.08 });
+    tone({ freq: 264, duration: 0.14, type: 'sine', gain: 0.04, slideTo: 255 });
   },
 
   win() {
@@ -329,10 +235,7 @@ export const sfx = {
   },
 
   lose() {
-    [440, 392, 330, 262].forEach((f, i) =>
-      tone({ freq: f, duration: 0.26, type: 'triangle', gain: 0.05, delay: i * 0.1 }),
-    );
-    buzz([0, 40, 60, 80]);
+    this.conflict();
   },
 
   /** 汎用ボタン。柔らかい「ぽっ」。cross の録音を少し高く。 */
