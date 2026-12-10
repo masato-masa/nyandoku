@@ -354,6 +354,7 @@ export default function App() {
           onResume={() => goToLevel(maxLevel)}
           onOpenLevels={() => setSheet('levels')}
           onOpenSettings={() => setSheet('settings')}
+          onOpenHelp={() => setSheet('help')}
           onOpenDev={() => setSheet('dev')}
         />
 

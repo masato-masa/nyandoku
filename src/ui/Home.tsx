@@ -1,6 +1,6 @@
 import { motion } from 'motion/react';
 import { Cat } from './Cat';
-import { GearIcon } from './icons';
+import { GearIcon, HelpIcon } from './icons';
 
 interface HomeProps {
   /** 到達している最新レベル。「続きから」の行き先。 */
@@ -8,6 +8,8 @@ interface HomeProps {
   onResume: () => void;
   onOpenLevels: () => void;
   onOpenSettings: () => void;
+  /** 遊び方（プレイ画面の ? と同じシート）。 */
+  onOpenHelp: () => void;
   /** 右下の小さな「テスト用」ボタン。本番の導線には出さない。 */
   onOpenDev: () => void;
 }
@@ -17,6 +19,7 @@ export function Home({
   onResume,
   onOpenLevels,
   onOpenSettings,
+  onOpenHelp,
   onOpenDev,
 }: HomeProps) {
   const started = maxLevel > 1;
@@ -24,6 +27,9 @@ export function Home({
   return (
     <>
       <div className="home-top">
+        <button type="button" className="icon-btn" data-sfx="open" onClick={onOpenHelp} aria-label="遊び方">
+          <HelpIcon />
+        </button>
         <button type="button" className="icon-btn" data-sfx="open" onClick={onOpenSettings} aria-label="設定">
           <GearIcon />
         </button>
