@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useAnimationControls } from 'motion/react';
 import { useDrag } from '@use-gesture/react';
-import { CAT, CROSS, type Derived, type GameState, type Mark } from '../core/game';
+import { CAT, CROSS, EMPTY, type Derived, type GameState, type Mark } from '../core/game';
 import { Cat, type Mood } from './Cat';
 import { CrossMark } from './icons';
 
@@ -193,6 +193,7 @@ export function Board({ state, derived, onTap, onPaint, onPaintEnd }: BoardProps
             done={info ? info.got === info.want : false}
             seen={derived.seen[i] === 1}
             mark={marks[i] as Mark}
+            auto={derived.auto[i] === 1}
             pressed={pressed === i}
             rejected={rejectedSet.has(i)}
             rejectToken={rejectToken}
@@ -214,6 +215,8 @@ interface CellProps {
   over: boolean;
   done: boolean;
   seen: boolean;
+  /** 自動 ×（ルールだけで猫がいないと決まる空きマス。派生表示）。 */
+  auto: boolean;
   mark: Mark;
   pressed: boolean;
   rejected: boolean;
@@ -233,6 +236,7 @@ const Cell = memo(function Cell({
   done,
   seen,
   mark,
+  auto,
   pressed,
   rejected,
   rejectToken,
@@ -317,6 +321,18 @@ const Cell = memo(function Cell({
               <motion.span className="mark-inner" animate={hop}>
                 <Cat mood={mood} seed={index} />
               </motion.span>
+            </motion.span>
+          )}
+          {mark === EMPTY && auto && (
+            <motion.span
+              key="auto-cross"
+              className="mark mark-auto"
+              initial={{ scale: 0.35, opacity: 0 }}
+              animate={{ scale: 1, opacity: 0.45 }} /* 自動 × は手動 × よりうすく */
+              exit={{ scale: 0.4, opacity: 0, transition: { duration: 0.1 } }}
+              transition={{ type: 'spring', stiffness: 760, damping: 28, mass: 0.6 }}
+            >
+              <CrossMark />
             </motion.span>
           )}
           {mark === CROSS && (

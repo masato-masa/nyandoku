@@ -2,6 +2,7 @@ import {
   allCovered,
   coverageOf,
   generateForLevel,
+  neighbours8,
   numberStates,
   type NumberState,
   type Puzzle,
@@ -64,8 +65,29 @@ export function catsOf(marks: Uint8Array): Set<number> {
 
 export const catCount = (marks: Uint8Array): number => catsOf(marks).size;
 
+/**
+ * ルールだけで「猫がいない」と決まるマス（1 = 自動 ×）。盤の状態から毎回求める派生表示で、
+ * 保存・履歴・ヒント・解答器には使わない。手動の × と猫は対象外（空きマスだけ）。
+ * 数字付きの壁の周囲 8 マスにいる猫が数字に達したら、その壁の周りの残りの空きマスは ×（数字 0 の壁は最初から）。
+ * 複数の規則を組み合わせた推論はしない。
+ */
+export function autoCrossOf(puzzle: Puzzle, marks: Uint8Array): Uint8Array {
+  const out = new Uint8Array(puzzle.n * puzzle.n);
+  for (let w = 0; w < out.length; w++) {
+    if (puzzle.numbers[w] < 0) continue;
+    const ring = neighbours8(puzzle.n, w);
+    let got = 0;
+    for (const c of ring) if (marks[c] === CAT) got++;
+    if (got < puzzle.numbers[w]) continue;
+    for (const c of ring) if (marks[c] === EMPTY && !puzzle.wall[c]) out[c] = 1;
+  }
+  return out;
+}
+
 /** UI が必要とする派生情報。状態には持たず、その都度求める。 */
 export interface Derived {
+  /** 自動 ×（派生表示）。 */
+  auto: Uint8Array;
   cats: Set<number>;
   /** 1 = いずれかの猫の視野に入っている */
   seen: Uint8Array;
@@ -96,6 +118,7 @@ export function derive(state: GameState): Derived {
   }
 
   return {
+    auto: autoCrossOf(puzzle, state.marks),
     cats,
     seen,
     numbers,
@@ -137,7 +160,9 @@ export function tap(state: GameState, idx: number): TapResult {
   const { puzzle } = state;
   if (puzzle.wall[idx]) return { state, effect: 'none' };
 
-  const current = state.marks[idx] as Mark;
+  let current = state.marks[idx] as Mark;
+  // 自動 × のマスは × と同じあつかい（次のタップは猫。手動 × は作らない）
+  if (current === EMPTY && autoCrossOf(puzzle, state.marks)[idx]) current = CROSS;
 
   if (current === EMPTY) {
     return { state: commit(state, [{ idx, from: EMPTY, to: CROSS }]), effect: 'cross' };
@@ -159,7 +184,7 @@ export function tap(state: GameState, idx: number): TapResult {
     };
   }
 
-  const next = commit(state, [{ idx, from: CROSS, to: CAT }]);
+  const next = commit(state, [{ idx, from: state.marks[idx] as Mark, to: CAT }]);
   return { state: next, effect: next.status === 'won' ? 'win' : 'cat' };
 }
 
@@ -174,7 +199,7 @@ export function paint(state: GameState, idx: number, mode: 'draw' | 'erase'): Ta
 
   const current = state.marks[idx] as Mark;
 
-  if (mode === 'draw' && current === EMPTY) {
+  if (mode === 'draw' && current === EMPTY && !autoCrossOf(state.puzzle, state.marks)[idx]) {
     return { state: commit(state, [{ idx, from: EMPTY, to: CROSS }]), effect: 'cross' };
   }
   if (mode === 'erase' && current === CROSS) {
