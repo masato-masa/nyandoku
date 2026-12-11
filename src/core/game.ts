@@ -151,28 +151,37 @@ export interface TapResult {
 }
 
 /**
- * タップ 1 回のふるまい。
- * 猫を置けるマスは 空 → X → 猫 → 空、置けないマスは 空 → X → 空 と巡回する。
- * 壁は押しても何も起きない。
+ * タップ 1 回のふるまい（2026-12-11 から）。
+ * 空 → × → 空 と、× を付ける／消すだけ。猫のマスは猫を消して空に戻す。壁は何も起きない。
+ * 猫を置くのは素早く 2 回タップしたとき（placeCat）。どのマスの × も消せる（置けないマスの × も）。
  */
 export function tap(state: GameState, idx: number): TapResult {
   if (state.status !== 'playing') return { state, effect: 'none' };
   const { puzzle } = state;
   if (puzzle.wall[idx]) return { state, effect: 'none' };
 
-  let current = state.marks[idx] as Mark;
-  // 自動 × のマスは × と同じあつかい（次のタップは猫。手動 × は作らない）
-  if (current === EMPTY && autoCrossOf(puzzle, state.marks)[idx]) current = CROSS;
-
+  const current = state.marks[idx] as Mark;
   if (current === EMPTY) {
+    // ルールで決まる自動 ×（派生表示）は、手動の印ではないので消す対象が無い
+    if (autoCrossOf(puzzle, state.marks)[idx]) return { state, effect: 'none' };
     return { state: commit(state, [{ idx, from: EMPTY, to: CROSS }]), effect: 'cross' };
   }
+  return { state: commit(state, [{ idx, from: current, to: EMPTY }]), effect: 'erase' };
+}
 
+/**
+ * ダブルタップのふるまい。猫を置く（すでに猫ならそのマスの猫を消す）。
+ * 数字付きの壁に接していないマスには置けない（reject）。
+ */
+export function placeCat(state: GameState, idx: number): TapResult {
+  if (state.status !== 'playing') return { state, effect: 'none' };
+  const { puzzle } = state;
+  if (puzzle.wall[idx]) return { state, effect: 'none' };
+
+  const current = state.marks[idx] as Mark;
   if (current === CAT) {
     return { state: commit(state, [{ idx, from: CAT, to: EMPTY }]), effect: 'erase' };
   }
-
-  // X から猫へ。数字付きの壁に接していないマスには置けない。
   if (!puzzle.candidate[idx]) {
     return {
       state: {
@@ -183,8 +192,7 @@ export function tap(state: GameState, idx: number): TapResult {
       effect: 'reject',
     };
   }
-
-  const next = commit(state, [{ idx, from: state.marks[idx] as Mark, to: CAT }]);
+  const next = commit(state, [{ idx, from: current, to: CAT }]);
   return { state: next, effect: next.status === 'won' ? 'win' : 'cat' };
 }
 

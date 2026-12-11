@@ -7,6 +7,7 @@ import {
   hint,
   mergeLastMoves,
   paint,
+  placeCat,
   reset,
   tap,
   undo,
@@ -92,6 +93,8 @@ function levelFromQuery(): number | null {
  *   2.40s  ここ（クリアポップアップ）
  */
 const WIN_CELEBRATION_MS = 2400;
+/** ダブルタップとみなす間隔（ミリ秒）。 */
+const DOUBLE_TAP_MS = 320;
 
 /** 動きを減らす設定なら演出を待たせない。見せるものがほとんど無いため。 */
 function celebrationMs(): number {
@@ -226,20 +229,33 @@ export default function App() {
     }
   }, []);
 
+  const live = useRef<GameState | null>(state);
+  live.current = state;
+  // 1 回タップは × の付け外し、素早い 2 回タップ（ダブルタップ）で猫を置く（2026-12-11）。
+  // 1 回目のタップはその場で反映して軽く返し、2 回目が同じマスに来たら 1 回目を取り消して猫にする。
+  const lastTap = useRef<{ idx: number; at: number; changed: boolean } | null>(null);
   const handleTap = useCallback(
     (idx: number) => {
-      if (!state) return;
+      const cur = live.current;
+      if (!cur) return;
       sfx.unlock();
       crossStep.current = 0;
-      apply(tap(state, idx));
+      const now = performance.now();
+      const prev = lastTap.current;
+      if (prev && prev.idx === idx && now - prev.at < DOUBLE_TAP_MS) {
+        lastTap.current = null;
+        apply(placeCat(prev.changed ? undo(cur) : cur, idx));
+        return;
+      }
+      const result = tap(cur, idx);
+      lastTap.current = { idx, at: now, changed: result.state !== cur };
+      apply(result);
     },
-    [apply, state],
+    [apply],
   );
 
   // ドラッグ中は 1 フレームに複数マス塗られるので、React の再レンダを待たずに
   // 最新の状態を自分で持ち回す。ここを state 経由にすると塗り残しが出る。
-  const live = useRef<GameState | null>(state);
-  live.current = state;
   // ヒントは 1 ステージ 3 回まで無料。以降は広告（アプリ版のみ。Web 版は無制限）。
   const hintLeft = useSyncExternalStore(hintGate.subscribe, () => hintGate.left(state?.level ?? 0));
 
