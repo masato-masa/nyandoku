@@ -11,6 +11,7 @@
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { isNativeApp } from '../native/platform';
 import { createBgm } from '../ui/shared/bgm';
+import { keepAudioContext } from '../ui/shared/audio-wake';
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -41,28 +42,28 @@ const bgmWanted = (() => {
   }
 })();
 
+// AudioContext は shared-ui の audio-wake.ts が持つ（2026-12-16）。アプリに戻って止まったまま（iOS の 'interrupted'）なら、
+// 戻ったときと次の操作で resume() し、ダメなら作り直してこのつなぎ（setup）をやり直す。
+const keepCtx = keepAudioContext((ac) => {
+  master = ac.createGain();
+  master.gain.value = 0.5;
+  const soften = ac.createBiquadFilter();
+  soften.type = 'lowpass';
+  soften.frequency.value = 4200;
+  // 重なったときの音割れと急な大音量を抑えるコンプレッサ。
+  const comp = ac.createDynamicsCompressor();
+  comp.threshold.value = -14;
+  comp.knee.value = 12;
+  comp.ratio.value = 4;
+  comp.attack.value = 0.003;
+  comp.release.value = 0.15;
+  master.connect(soften).connect(comp).connect(ac.destination);
+  if (buffers.size === 0) loadSamples(ac); // 録音は別の AudioContext でも鳴らせるので、読み直さない
+});
+
 function audio(): AudioContext | null {
   if (typeof window === 'undefined') return null;
-  if (!ctx) {
-    const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!Ctor) return null;
-    ctx = new Ctor();
-    master = ctx.createGain();
-    master.gain.value = 0.5;
-    const soften = ctx.createBiquadFilter();
-    soften.type = 'lowpass';
-    soften.frequency.value = 4200;
-    // 重なったときの音割れと急な大音量を抑えるコンプレッサ。
-    const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -14;
-    comp.knee.value = 12;
-    comp.ratio.value = 4;
-    comp.attack.value = 0.003;
-    comp.release.value = 0.15;
-    master.connect(soften).connect(comp).connect(ctx.destination);
-    loadSamples(ctx);
-  }
-  if (ctx.state === 'suspended') void ctx.resume();
+  ctx = keepCtx();
   return ctx;
 }
 
