@@ -1,0 +1,19 @@
+{
+  "use": "nyandoku",
+  "targets": {
+    "biyori": {
+      "note": "新しいアプリとして登録する場合。App Store Connect にアプリを作ったら appleId（URL の数字）を入れる",
+      "bundleId": "com.masatomasa.nekopuzzlebiyori",
+      "displayName": "ねこパズル日和",
+      "version": "1.0",
+      "appleId": ""
+    },
+    "nyandoku": {
+      "note": "公開中のにゃんどくの次のバージョンとして送る場合。版は App Store で公開中のものより上にする",
+      "bundleId": "com.masatomasa.nyandoku",
+      "displayName": "ねこパズル日和",
+      "version": "2.0",
+      "appleId": "6843577384"
+    }
+  }
+}

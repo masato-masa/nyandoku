@@ -1,10 +1,12 @@
+import { readFileSync } from 'node:fs';
 import type { CapacitorConfig } from '@capacitor/cli';
 
-// アプリ ID・アプリ名は仮の値。App Store Connect に登録する前なら自由に変えてよい
-// （登録後は Bundle ID を変えられない）。変えたら store/SUBMIT.md の該当箇所も直す。
+// Bundle ID とアプリ名は app-targets.json の use で決まる（ここには書かない）。
+const { use, targets } = JSON.parse(readFileSync('app-targets.json', 'utf8'));
+
 const config: CapacitorConfig = {
-  appId: 'com.masatomasa.nyandoku',
-  appName: 'にゃんどく',
+  appId: targets[use].bundleId,
+  appName: targets[use].displayName,
   webDir: 'dist-app',
   backgroundColor: '#F6F5EF',
   ios: {
@@ -12,7 +14,7 @@ const config: CapacitorConfig = {
     allowsLinkPreview: false,
   },
   plugins: {
-    SplashScreen: { launchAutoHide: true, launchShowDuration: 800, backgroundColor: '#F3D98B' },
+    SplashScreen: { launchAutoHide: true, launchShowDuration: 800, backgroundColor: '#FFF6E3' },
   },
 };
 

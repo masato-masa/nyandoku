@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <style data-no-zoom>html{touch-action:pan-x pan-y}</style>
+    <script data-no-zoom>
+      ['gesturestart','gesturechange','gestureend'].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault()})});
+      document.addEventListener('touchmove',function(e){if(e.touches.length>1)e.preventDefault()},{passive:false});
+    </script>
+    <meta name="description" content="にゃんどく・むれづくり・ねこめいろなど、猫のパズル 19 種類をひとつに。" />
+    <meta name="theme-color" content="#f6f5ef" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="ねこパズル日和" />
+    <title>ねこパズル日和</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+    <script type="module" crossorigin src="./assets/index-CxYceMGs.js"></script>
+  </head>
+  <body>
+    <div id="app"></div>
+  </body>
+</html>
