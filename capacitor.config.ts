@@ -8,13 +8,14 @@ const config: CapacitorConfig = {
   appId: targets[use].bundleId,
   appName: targets[use].displayName,
   webDir: 'dist-app',
-  backgroundColor: '#F6F5EF',
+  backgroundColor: '#FFF6E3',
   ios: {
     contentInset: 'never', // 全画面。余白は CSS の env(safe-area-inset-*) で取る
     allowsLinkPreview: false,
   },
   plugins: {
-    SplashScreen: { launchAutoHide: true, launchShowDuration: 800, backgroundColor: '#FFF6E3' },
+    // 起動画面は、画面側が同じ絵を描き終えてから閉じる（src/shell/launch.ts）
+    SplashScreen: { launchAutoHide: false, launchFadeOutDuration: 0, backgroundColor: '#FFF6E3' },
   },
 };
 
