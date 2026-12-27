@@ -6,7 +6,7 @@
 #   - App Store Connect の連携 "nyandoku-asc"（ほかのゲームと共用）
 #   - 環境変数グループ "nyandoku_secrets"（にゃんどくのアプリに設定済み）:
 #       CERTIFICATE_PRIVATE_KEY   配布用証明書の RSA 秘密鍵
-# 広告は入れていない（AdMob の ID は要らない）。
+# 広告は仮の枠だけ（SDK なし。AdMob の ID は要らない）。
 
 workflows:
   ios-testflight:
