@@ -15,6 +15,7 @@
       "bundleId": "com.masatomasa.nyandoku",
       "displayName": "ねこパズル日和",
       "version": "2.0",
+      "minBuild": 10,
       "appleId": "6843577384"
     }
   }

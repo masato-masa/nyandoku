@@ -54,6 +54,9 @@ workflows:
         script: |
           LATEST=$(app-store-connect get-latest-testflight-build-number "$APPLE_ID" || echo 0)
           NEXT=$((LATEST + 1))
+          # 送ったばかりのビルドは、しばらく「最新」に数えられず番号が重なる。続けて送るときは app-targets.json の minBuild を上げる
+          MIN=$(node -p 'const t=require("./app-targets.json"); t.targets[t.use].minBuild ?? 1')
+          if [ "$NEXT" -lt "$MIN" ]; then NEXT=$MIN; fi
           echo "build number: $NEXT"
           sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $NEXT;/g" "$XCODE_PROJECT/project.pbxproj"
       - name: ipa を作る
