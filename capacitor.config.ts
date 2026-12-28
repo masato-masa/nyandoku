@@ -14,6 +14,7 @@ const config: CapacitorConfig = {
     allowsLinkPreview: false,
   },
   plugins: {
+    SystemBars: { style: 'LIGHT' }, // 絵が時計の後ろまで届くので、時計と電池はいつも黒い字（iPhone がダークモードでも）
     // 起動画面は、画面側が同じ絵を描き終えてから閉じる（src/shell/launch.ts）
     SplashScreen: { launchAutoHide: false, launchFadeOutDuration: 0, backgroundColor: '#FFF6E3' },
   },
