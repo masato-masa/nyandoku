@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "@capacitor/core": "9.1.0",
+    "@capacitor/haptics": "9.0.0",
     "@capacitor/splash-screen": "9.0.2"
   },
   "devDependencies": {

@@ -1,0 +1,1 @@
+const h="http://www.w3.org/2000/svg";function u(e){const t=document.createElementNS(h,"rect");return t.setAttribute("class","kit-touch"),{at(r,a,o,n,i=Math.min(o,n)*.2){for(const[c,s]of Object.entries({x:r+2,y:a+2,width:Math.max(0,o-4),height:Math.max(0,n-4),rx:i}))t.setAttribute(c,s.toFixed(1));(t.parentNode!==e||t.nextSibling)&&e.append(t)},off(){t.remove()}}}export{u as t};
