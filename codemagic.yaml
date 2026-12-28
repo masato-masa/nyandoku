@@ -5,8 +5,9 @@
 # 事前に Codemagic の画面で用意するもの（値はここに書かない）:
 #   - App Store Connect の連携 "nyandoku-asc"（ほかのゲームと共用）
 #   - 環境変数グループ "nyandoku_secrets"（にゃんどくのアプリに設定済み）:
-#       CERTIFICATE_PRIVATE_KEY   配布用証明書の RSA 秘密鍵
-# 広告は仮の枠だけ（SDK なし。AdMob の ID は要らない）。
+#       CERTIFICATE_PRIVATE_KEY      配布用証明書の RSA 秘密鍵
+#       ADMOB_IOS_APP_ID             AdMob のアプリ ID
+#       VITE_ADMOB_BANNER_IOS / VITE_ADMOB_INTERSTITIAL_IOS / VITE_ADMOB_REWARDED_IOS   本番の広告ユニット ID（app-targets.json の stage が store のときだけ使う）
 
 workflows:
   ios-testflight:
@@ -38,6 +39,8 @@ workflows:
           echo "APPLE_ID=$(node tools/ios/target.mjs appleId)" >> "$CM_ENV"
       - name: Web をアプリ用にビルドして iOS へ同期
         script: npm run cap:sync
+      - name: 広告の ID を入れる（お試し版はテスト広告、ストア版は本番。足りなければここで止まる）
+        script: node tools/ios/ads.mjs
       - name: 署名の準備（App Store Connect API キーで自動）
         script: |
           keychain initialize
@@ -45,7 +48,8 @@ workflows:
             --type IOS_APP_STORE --create \
             --certificate-key "$CERTIFICATE_PRIVATE_KEY"
           keychain add-certificates
-          xcode-project use-profiles
+          # お試し版は「TestFlight の内部テスト専用」の印を付ける。この印のビルドは App Store の審査に出せない
+          xcode-project use-profiles --custom-export-options "$(node tools/ios/ads.mjs --export-options)"
       - name: ビルド番号を TestFlight の最新 + 1 にする
         script: |
           LATEST=$(app-store-connect get-latest-testflight-build-number "$APPLE_ID" || echo 0)

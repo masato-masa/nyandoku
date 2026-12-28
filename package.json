@@ -7,6 +7,7 @@
     "cap:sync": "node tools/ios/target.mjs && cap sync ios"
   },
   "dependencies": {
+    "@capacitor-community/admob": "9.0.0",
     "@capacitor/core": "9.1.0",
     "@capacitor/haptics": "9.0.0",
     "@capacitor/splash-screen": "9.0.2"

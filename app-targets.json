@@ -1,5 +1,7 @@
 {
   "use": "nyandoku",
+  "stage": "trial",
+  "stageNote": "trial = 本人が TestFlight で試す版（テスト用ボタンあり・テスト広告・審査には出せない）。store = 審査に出す版（テスト用なし・本番の広告）",
   "targets": {
     "biyori": {
       "note": "新しいアプリとして登録する場合。App Store Connect にアプリを作ったら appleId（URL の数字）を入れる",

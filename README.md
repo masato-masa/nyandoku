@@ -1,4 +1,4 @@
 # ねこパズル日和 — TestFlight 配信用
 
 にゃんどくの Codemagic でねこパズル日和をビルドするためだけのブランチ。にゃんどくの main とは無関係で、main に混ぜない。
-中身は neko-puzzle-biyori の tools/ios/pack.sh が書き出したもの（元: 40ff867）。手で直さない。
+中身は neko-puzzle-biyori の tools/ios/pack.sh が書き出したもの（元: 54bfe7a）。手で直さない。
