@@ -27,6 +27,7 @@ class AppDelegate: NSObject, UIApplicationDelegate {
             try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: [.mixWithOthers])
             try? AVAudioSession.sharedInstance().setActive(true)
             guard let view = CapacitorView.current, view.webView?.isLoading == false else { return }
+            view.reportFrame()
             view.bridge?.triggerDocumentJSEvent(eventName: "npbaudio")
         }
     }
