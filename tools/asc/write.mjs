@@ -1,12 +1,13 @@
 // 2.0 の下書きに、OK の出た文言・画像・ビルドを入れる。審査への提出・申告・価格・配信には触れない（api.mjs で止める）。
 // 何度流しても同じ結果になる。1.1 の写しでも OK の文でもない値が先に入っていたら、上書きせずに「違う」と出す。
+// text.json の old = この下書きに前に自分で入れた文（作者の OK で新しい文に替えるときだけ、上書きしてよい値として使う）。
 // 使い方: node tools/asc/write.mjs <中身のフォルダ（text.json と medium/ large/ の PNG）>
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { api, get, APP } from './api.mjs';
 const DIR = process.argv[2], T = JSON.parse(readFileSync(join(DIR, 'text.json'), 'utf8'));
-const VERSION = '2.0', BUILD = '16';
+const VERSION = '2.0', BUILD = '17', OLD_BUILD = '16';
 const log = (...a) => console.log(...a), bad = [];
 const wait = (s) => new Promise((k) => setTimeout(k, s * 1000));
 const norm = (s) => (s ?? '').replace(/\r\n/g, '\n').trim();
@@ -45,7 +46,7 @@ async function fill(type, id, now, old, want, label) {
   for (const [k, w] of Object.entries(want)) {
     const n = now[k];
     if (typeof w === 'string' ? norm(n) === norm(w) : n === w) { log(`  ${label}.${k}: もう同じ`); continue; }
-    if (n === null || n === undefined || n === '' || n === old?.[k] || (typeof n === 'string' && norm(n) === norm(old?.[k]))) set[k] = w;
+    if (n === null || n === undefined || n === '' || n === old?.[k] || (typeof n === 'string' && [old?.[k], T.old?.[k]].some((x) => norm(n) === norm(x)))) set[k] = w;
     else { bad.push(`${label}.${k} に別の値が入っている`); log(`  ${label}.${k}: 別の値が先にある。上書きしない →`, JSON.stringify(n)); }
   }
   if (!Object.keys(set).length) return;
@@ -69,10 +70,10 @@ else await fill('appStoreReviewDetails', rd.id, rd.attributes, liveRd?.attribute
 // ビルド
 const b = (await get(`/v1/builds?filter[app]=${APP}&filter[preReleaseVersion.version]=${VERSION}&filter[version]=${BUILD}`)).data[0];
 const cur = (await maybe(`/v1/appStoreVersions/${v.id}/build`)).data;
-if (b?.attributes.processingState !== 'VALID' || b.attributes.buildAudienceType !== 'APP_STORE_ELIGIBLE') bad.push('ビルド 16 が使えない');
-else if (cur?.id === b.id) log('  ビルド: もう 16');
-else if (cur) { bad.push(`ビルド ${cur.attributes.version} が先に選ばれている`); }
-else { await api('PATCH', `/v1/appStoreVersions/${v.id}`, { data: { type: 'appStoreVersions', id: v.id, relationships: { build: { data: { type: 'builds', id: b.id } } } } }); log('  ビルド: 16 を選んだ'); }
+if (b?.attributes.processingState !== 'VALID' || b.attributes.buildAudienceType !== 'APP_STORE_ELIGIBLE') bad.push(`ビルド ${BUILD} が使えない`);
+else if (cur?.id === b.id) log('  ビルド: もう', BUILD);
+else if (cur && cur.attributes.version !== OLD_BUILD) { bad.push(`ビルド ${cur.attributes.version} が先に選ばれている`); }
+else { await api('PATCH', `/v1/appStoreVersions/${v.id}`, { data: { type: 'appStoreVersions', id: v.id, relationships: { build: { data: { type: 'builds', id: b.id } } } } }); log('  ビルド:', BUILD, 'を選んだ（前は', cur?.attributes.version ?? 'なし', '）'); }
 
 // 画像
 const ref = (await get('/v1/appAssetLibraryRefData?filter[placementTypes]=APP_SCREENSHOT')).data[0].attributes;
@@ -88,8 +89,8 @@ for (const [dir, w, h] of [['medium', 1206, 2622], ['large', 1320, 2868]]) {
   if (files.length !== 8) throw new Error(`${dir} の画像が ${files.length} 枚`);
   const ids = [];
   for (const f of files) {
-    const buf = readFileSync(join(DIR, dir, f)), ref2 = `npb-2.0-${dir}-${f.replace('.png', '')}`;
-    let im = mine.find((x) => x.attributes.referenceName === ref2 && x.attributes.fileSize === buf.length && okState.includes(x.attributes.state));
+    const buf = readFileSync(join(DIR, dir, f)), n1 = `${dir}-${f.replace('.png', '')}`, ref2 = `npb-2.0b-${n1}`; // 中身が同じ画像は、前に送ったものを使う
+    let im = mine.find((x) => [ref2, `npb-2.0-${n1}`].includes(x.attributes.referenceName) && x.attributes.fileSize === buf.length && okState.includes(x.attributes.state));
     if (!im) {
       im = (await api('POST', '/v1/appAssetLibraryImages', { data: { type: 'appAssetLibraryImages', attributes: { fileName: `${ref2}.png`, fileSize: buf.length, category: 'APP_SCREENSHOTS_AND_PREVIEWS', referenceName: ref2 }, relationships: { assetLibrary: { data: { type: 'appAssetLibraries', id: lib } } } } })).data;
       for (const o of im.attributes.uploadOperations) {
@@ -99,7 +100,7 @@ for (const [dir, w, h] of [['medium', 1206, 2622], ['large', 1320, 2868]]) {
       }
       await api('PATCH', `/v1/appAssetLibraryImages/${im.id}`, { data: { type: 'appAssetLibraryImages', id: im.id, attributes: { uploaded: true } } });
       log(`  画像: ${ref2} を送った`);
-    } else log(`  画像: ${ref2} はもうある`);
+    } else log(`  画像: ${im.attributes.referenceName} はもうある`);
     ids.push(im.id);
   }
   plan.push({ dir, group, spec: spec.specId, ids, files });
@@ -113,6 +114,7 @@ const ours = new Set(plan.flatMap((p) => p.ids));
 for (const s of await shots(loc.id)) {
   if (ours.has(s.image?.id)) continue;
   if (liveIds.has(s.image?.id) || liveKey.has(`${s.image?.attributes.fileName}/${s.image?.attributes.fileSize}`)) { await api('DELETE', `/v1/appAssetLibraryPlacements/${s.id}`); log(`  画像: 下書きから前の版の ${s.image?.attributes.fileName} を外した（1.1 はそのまま）`); }
+  else if (/^npb-2\.0b?-/.test(s.image?.attributes.referenceName)) { await api('DELETE', `/v1/appAssetLibraryPlacements/${s.id}`); log(`  画像: 下書きから、前に自分で入れた ${s.image.attributes.referenceName} を外した`); }
   else { bad.push(`知らない画像が先にある: ${s.image?.attributes.fileName}`); }
 }
 for (const p of plan) {
