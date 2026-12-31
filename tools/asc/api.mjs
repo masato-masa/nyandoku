@@ -34,8 +34,11 @@ function jwt() {
 export const APP = '6843577384';
 /** 読むだけの回では GET 以外を出せない。書く回でも、審査への提出・申告・価格・配信には触れない */
 const WRITABLE = /^\/v1\/(appStoreVersions|appStoreVersionLocalizations|appInfoLocalizations|appStoreReviewDetails|appAssetLibraryImages|appAssetLibraryPlacements|appAssetLibraryPlacementOrderingRequests)(\/|$)/;
+/** 提出の回（作者の「提出して」のあとだけ流す asc-submit）で出せるもの: 審査メモと、審査への提出だけ */
+const SUBMITTABLE = /^\/v1\/(appStoreReviewDetails|reviewSubmissions|reviewSubmissionItems)(\/|$)/;
+const allowed = (path) => ({ write: WRITABLE, submit: SUBMITTABLE })[process.env.ASC_MODE]?.test(path) ?? false;
 export async function api(method, path, body) {
-  if (method !== 'GET' && (process.env.ASC_MODE !== 'write' || !WRITABLE.test(path))) throw new Error(`この回では出せない: ${method} ${path}`);
+  if (method !== 'GET' && !allowed(path)) throw new Error(`この回では出せない: ${method} ${path}`);
   for (let i = 0; ; i++) {
     const r = await fetch(`https://api.appstoreconnect.apple.com${path}`, { method, headers: { Authorization: `Bearer ${jwt()}`, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body && JSON.stringify(body) });
     if ((r.status === 429 || r.status >= 500) && method === 'GET' && i < 4) { await new Promise((k) => setTimeout(k, 3000 * (i + 1))); continue; }

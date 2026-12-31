@@ -41,3 +41,27 @@ workflows:
           ls "$CM_BUILD_DIR/pay" "$CM_BUILD_DIR/pay/medium" "$CM_BUILD_DIR/pay/large"
       - name: 書く
         script: node tools/asc/write.mjs "$CM_BUILD_DIR/pay"
+  # 作者の「提出して」をもらったときだけ流す。審査メモを入れ替え、下書きを読み直して一致したら 2.0 を審査に出す。
+  asc-submit:
+    name: 2.0を審査に提出する（作者のOKのあとだけ）
+    max_build_duration: 15
+    instance_type: mac_mini_m2
+    inputs:
+      pass:
+        description: 中身（payload.bin）を開く合言葉
+        type: string
+    integrations:
+      app_store_connect: nyandoku-asc
+    environment:
+      node: 24
+      vars:
+        ASC_MODE: submit
+        PAY_PASS: ${{ inputs.pass }}
+    scripts:
+      - name: 中身を開く
+        script: |
+          mkdir -p "$CM_BUILD_DIR/pay"
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:PAY_PASS -in tools/asc/payload.bin | tar -C "$CM_BUILD_DIR/pay" -xf -
+          ls "$CM_BUILD_DIR/pay"
+      - name: 提出する
+        script: node tools/asc/submit.mjs "$CM_BUILD_DIR/pay"
