@@ -26,7 +26,7 @@ function jwt() {
   const now = Math.floor(Date.now() / 1000);
   if (now > until - 60) {
     until = now + 900;
-    const head = `${b64({ alg: 'ES256', kid, typ: 'JWT' })}.${b64({ iss, iat: now, exp: until, aud: 'appstoreconnect-v1' })}`;
+    const head = `${b64({ alg: 'ES256', kid: resolve(kid).trim(), typ: 'JWT' })}.${b64({ iss: resolve(iss).trim(), iat: now, exp: until, aud: 'appstoreconnect-v1' })}`;
     token = `${head}.${sign('sha256', Buffer.from(head), { key: pem, dsaEncoding: 'ieee-p1363' }).toString('base64url')}`;
   }
   return token;
