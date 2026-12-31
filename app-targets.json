@@ -1,6 +1,6 @@
 {
   "use": "nyandoku",
-  "stage": "trial",
+  "stage": "store",
   "stageNote": "trial = 本人が TestFlight で試す版（テスト用ボタンあり・テスト広告・審査には出せない）。store = 審査に出す版（テスト用なし・本番の広告）",
   "targets": {
     "biyori": {
@@ -15,7 +15,7 @@
       "bundleId": "com.masatomasa.nyandoku",
       "displayName": "ねこパズル日和",
       "version": "2.0",
-      "minBuild": 15,
+      "minBuild": 16,
       "appleId": "6843577384"
     }
   }
