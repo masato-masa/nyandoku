@@ -13,3 +13,27 @@ workflows:
     scripts:
       - name: 読む
         script: node tools/asc/read.mjs
+  # 2.0 の下書きに、OK の出た文言・画像・ビルドを入れる。提出・申告・価格・配信には触れない（tools/asc/api.mjs で止める）。
+  asc-write:
+    name: 2.0の下書きに入れる（提出はしない）
+    max_build_duration: 25
+    instance_type: mac_mini_m2
+    inputs:
+      pass:
+        description: 中身（payload.bin）を開く合言葉
+        type: string
+    integrations:
+      app_store_connect: nyandoku-asc
+    environment:
+      node: 24
+      vars:
+        ASC_MODE: write
+        PAY_PASS: ${{ inputs.pass }}
+    scripts:
+      - name: 中身を開く
+        script: |
+          mkdir -p "$CM_BUILD_DIR/pay"
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:PAY_PASS -in tools/asc/payload.bin | tar -C "$CM_BUILD_DIR/pay" -xf -
+          ls "$CM_BUILD_DIR/pay" "$CM_BUILD_DIR/pay/medium" "$CM_BUILD_DIR/pay/large"
+      - name: 書く
+        script: node tools/asc/write.mjs "$CM_BUILD_DIR/pay"
