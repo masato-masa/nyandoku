@@ -13,7 +13,7 @@ workflows:
     scripts:
       - name: 読む
         script: node tools/asc/read.mjs
-      - name: 提出の前に空いている所
+      - name: 名前と版の今の値
         script: node tools/asc/before-submit.mjs
   # 2.0 の下書きに、OK の出た文言・画像・ビルドを入れる。提出・申告・価格・配信には触れない（tools/asc/api.mjs で止める）。
   asc-write:
