@@ -1,8 +1,25 @@
 // App Store Connect API の呼び出し。キーは Codemagic の連携（nyandoku-asc）が渡す環境変数をそのまま使い、値はどこにも出さない。
 import { createPrivateKey, sign } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 const { APP_STORE_CONNECT_ISSUER_ID: iss, APP_STORE_CONNECT_KEY_IDENTIFIER: kid, APP_STORE_CONNECT_PRIVATE_KEY: key } = process.env;
 if (!iss || !kid || !key) { console.log('接続キーが渡されていない:', { issuer: !!iss, keyId: !!kid, key: !!key }); process.exit(2); }
-const pem = createPrivateKey(key.replace(/\\n/g, '\n'));
+// Codemagic の道具（codemagic-cli-tools）と同じ読み方: 値そのもの、@env:名前、@file:場所
+function resolve(v) {
+  if (v.startsWith('@env:')) return resolve(process.env[v.slice(5)] ?? '');
+  if (v.startsWith('@file:')) return readFileSync(v.slice(6).replace(/^~/, homedir()).replace(/\$\{?(\w+)\}?/g, (_, n) => process.env[n] ?? ''), 'utf8');
+  return v;
+}
+function load() {
+  const v = resolve(key).replace(/\\n/g, '\n').trim();
+  const body = v.replace(/-----[A-Z ]+-----/g, '').replace(/\s+/g, '');
+  const forms = [() => createPrivateKey(v), () => createPrivateKey(`-----BEGIN PRIVATE KEY-----\n${body.match(/.{1,64}/g).join('\n')}\n-----END PRIVATE KEY-----\n`), () => createPrivateKey(Buffer.from(v, 'base64').toString())];
+  for (const f of forms) try { return f(); } catch { /* 次の形 */ }
+  // 値は出さない。形だけ
+  console.log('キーの形が読めない:', { ref: /^@(\w+):/.exec(key)?.[1] ?? 'なし', pem: v.includes('BEGIN'), lines: v.split('\n').length, size: v.length });
+  process.exit(3);
+}
+const pem = load();
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 let token = '', until = 0;
 function jwt() {
