@@ -1,18 +1,22 @@
+import { readFileSync } from 'node:fs';
 import type { CapacitorConfig } from '@capacitor/cli';
 
-// アプリ ID・アプリ名は仮の値。App Store Connect に登録する前なら自由に変えてよい
-// （登録後は Bundle ID を変えられない）。変えたら store/SUBMIT.md の該当箇所も直す。
+// Bundle ID とアプリ名は target.json だけで決める。
+const t = JSON.parse(readFileSync('target.json', 'utf8'));
+
 const config: CapacitorConfig = {
-  appId: 'com.masatomasa.nyandoku',
-  appName: 'にゃんどく',
-  webDir: 'dist-app',
-  backgroundColor: '#F6F5EF',
+  appId: t.bundleId,
+  appName: t.displayName,
+  webDir: 'dist',
+  backgroundColor: '#2f4a25',
   ios: {
-    contentInset: 'never', // 全画面。余白は CSS の env(safe-area-inset-*) で取る
+    contentInset: 'never', // 全画面。余白はゲームの fit() が env(safe-area-inset-*) で取る
     allowsLinkPreview: false,
   },
   plugins: {
-    SplashScreen: { launchAutoHide: true, launchShowDuration: 800, backgroundColor: '#F3D98B' },
+    SystemBars: { style: 'DARK' }, // 草原の濃い緑の上なので、時計と電池は白い字
+    // 起動画面は、ゲームの絵を読み終えてから閉じる（src/native.js）
+    SplashScreen: { launchAutoHide: false, launchFadeOutDuration: 200, backgroundColor: '#2f4a25' },
   },
 };
 

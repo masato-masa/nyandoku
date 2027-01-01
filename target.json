@@ -1,0 +1,8 @@
+{
+  "stage": "trial",
+  "stageNote": "trial = 本人が TestFlight で試す版（Google のテスト広告・審査には出せない印つき）。store = 審査に出す版（本番の広告 ID が要る）",
+  "bundleId": "com.masatomasa.nyank",
+  "displayName": "ニャンク",
+  "version": "1.0",
+  "minBuild": 1
+}
