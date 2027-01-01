@@ -93,3 +93,17 @@ workflows:
     scripts:
       - name: 販売先を読む
         script: node tools/asc/sale-read.mjs
+  # 作者の「3本下げちゃって」のあとだけ流す。なかまあつめ・むれづくり・ねずみのながれの販売を全部の国で止める
+  asc-sale-off:
+    name: 単体3本の販売を止める（作者のOKのあとだけ）
+    max_build_duration: 10
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: nyandoku-asc
+    environment:
+      node: 24
+      vars:
+        ASC_MODE: saleoff
+    scripts:
+      - name: 販売を止める
+        script: node tools/asc/sale-off.mjs
