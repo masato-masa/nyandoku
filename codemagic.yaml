@@ -79,3 +79,17 @@ workflows:
     scripts:
       - name: 公開する
         script: node tools/asc/release.mjs
+  # 読むだけ。全アプリの販売先（国・地域）を出す
+  asc-sale-read:
+    name: 販売先を読むだけ
+    max_build_duration: 10
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: nyandoku-asc
+    environment:
+      node: 24
+      vars:
+        ASC_MODE: read
+    scripts:
+      - name: 販売先を読む
+        script: node tools/asc/sale-read.mjs
