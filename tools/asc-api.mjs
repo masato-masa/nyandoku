@@ -31,8 +31,9 @@ function jwt() {
   }
   return token;
 }
-/** ニャンクのために出してよい書き込みだけ。審査への提出・申告・価格・配信・ほかのアプリには触れない */
-const WRITABLE = { register: /^\/v1\/bundleIds$/, deliver: /^\/v1\/(betaGroups|betaTesters|betaGroups\/[\w-]+\/relationships\/betaTesters)$/ };
+/** ニャンクのために出してよい書き込みだけ。store = 1.0 の下書き（文・画像・ビルド・カテゴリ・無料の設定・配信先）。審査への提出と、年齢などの申告はどこからも出せない */
+const WRITABLE = { register: /^\/v1\/bundleIds$/, deliver: /^\/v1\/(betaGroups|betaTesters|betaGroups\/[\w-]+\/relationships\/betaTesters)$/,
+  store: /^(\/v1\/(appStoreVersions|appStoreVersionLocalizations|appInfos|appInfoLocalizations|appStoreReviewDetails|appAssetLibraryImages|appAssetLibraryPlacements|appAssetLibraryPlacementOrderingRequests)(\/[\w-]+)?|\/v1\/appPriceSchedules|\/v2\/appAvailabilities)$/ };
 const allowed = (path) => WRITABLE[process.env.ASC_MODE]?.test(path) ?? false;
 export async function api(method, path, body) {
   if (method !== 'GET' && !allowed(path)) throw new Error(`この回では出せない: ${method} ${path}`);

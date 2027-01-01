@@ -96,3 +96,17 @@ workflows:
     scripts:
       - name: 読む
         script: node tools/asc-read.mjs
+  # 掲載文・画像・審査メモ・ビルド・無料の設定・配信先を 1.0 の下書きに入れ、読み直して確かめる。審査への提出と申告はしない
+  nyank-store-write:
+    name: ニャンク 5 下書きに入れる（提出はしない）
+    max_build_duration: 25
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: nyandoku-asc
+    environment:
+      node: 24
+      vars:
+        ASC_MODE: store
+    scripts:
+      - name: 入れる
+        script: node tools/asc-write.mjs
