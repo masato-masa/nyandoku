@@ -39,7 +39,7 @@ const SUBMITTABLE = /^\/v1\/(appStoreReviewDetails|reviewSubmissions|reviewSubmi
 /** 公開の回（作者の「リリースして」のあとだけ流す asc-release）で出せるもの: 公開の依頼だけ */
 const RELEASABLE = /^\/v1\/appStoreVersionReleaseRequests$/;
 /** 販売を止める回（作者の「3本下げちゃって」のあとだけ流す asc-sale-off）で出せるもの: 販売先の設定だけ */
-const SALE = /^\/v2\/appAvailabilities$/;
+const SALE = /^\/v1\/territoryAvailabilities\/[\w=%.-]+$/;
 const allowed = (path) => ({ write: WRITABLE, submit: SUBMITTABLE, release: RELEASABLE, saleoff: SALE })[process.env.ASC_MODE]?.test(path) ?? false;
 export async function api(method, path, body) {
   if (method !== 'GET' && !allowed(path)) throw new Error(`この回では出せない: ${method} ${path}`);
