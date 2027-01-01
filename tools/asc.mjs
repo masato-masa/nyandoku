@@ -40,11 +40,19 @@ console.log('内部テストのグループ:', g.attributes.name, '全ビルド�
 const count = async () => (await get(`/v1/betaGroups/${g.id}/betaTesters?limit=50`)).data.length;
 if (!(await count())) { // 本人 = ねこパズル日和の内部テストに入っている人。名前やメールは出さない
   const old = (await get('/v1/apps/6843577384/betaGroups?limit=50')).data.filter((x) => x.attributes.isInternalGroup);
-  const ids = new Set();
-  for (const o of old) for (const p of (await get(`/v1/betaGroups/${o.id}/betaTesters?limit=50`)).data) ids.add(p.id);
-  console.log('前のアプリの内部テスターの人数:', ids.size);
-  if (ids.size === 1) await api('POST', `/v1/betaGroups/${g.id}/relationships/betaTesters`, { data: [...ids].map((id) => ({ type: 'betaTesters', id })) });
+  const people = new Map();
+  for (const o of old) for (const p of (await get(`/v1/betaGroups/${o.id}/betaTesters?limit=50`)).data) people.set(p.id, p);
+  console.log('前のアプリの内部テスターの人数:', people.size);
+  // 別のアプリのテスターの番号は新しいグループへそのまま入れられない（409）ので、同じ人をこのグループのテスターとして登録する
+  if (people.size === 1) {
+    const { email, firstName, lastName } = [...people.values()][0].attributes;
+    console.log('前のアプリのテスターのメール:', email ? '読めた' : '読めない');
+    if (email) await api('POST', '/v1/betaTesters', { data: { type: 'betaTesters', attributes: { email, firstName, lastName }, relationships: { betaGroups: { data: [{ type: 'betaGroups', id: g.id }] } } } });
+  }
 }
-console.log('グループの人数:', await count());
+const people = (await get(`/v1/betaGroups/${g.id}/betaTesters?limit=50`)).data;
+console.log('グループの人数:', people.length, '状態:', people.map((p) => p.attributes.state).join());
+console.log('暗号の回答（false = 申告の要る暗号なし）:', b.attributes.usesNonExemptEncryption);
 const d = (await get(`/v1/builds/${b.id}/buildBetaDetail`)).data;
 console.log('内部テストの状態:', d.attributes.internalBuildState, '/ 外部:', d.attributes.externalBuildState);
+if (!people.length) process.exit(1);

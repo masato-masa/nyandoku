@@ -68,3 +68,16 @@ workflows:
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
+  nyank-internal:
+    name: ニャンク 3 内部テストを整える（ビルドしない）
+    max_build_duration: 25
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: nyandoku-asc
+    environment:
+      node: 24
+      vars:
+        ASC_MODE: deliver
+    scripts:
+      - name: 整える
+        script: node tools/asc.mjs
