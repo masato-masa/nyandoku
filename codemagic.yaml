@@ -1,69 +1,98 @@
-# Codemagic（クラウドの Mac）で iPhone アプリをビルドして TestFlight へ送る設定。
-# 手順は store/SUBMIT.md。Windows だけで完結させるための仕組みで、署名は Codemagic が
-# App Store Connect の API キーで自動的に行う（証明書・プロビジョニングを自分で作らなくてよい）。
-#
-# 事前にユーザーが Codemagic の画面で用意するもの（値はここに書かない）:
-#   - チーム設定 > Integrations > App Store Connect に API キーを登録し、名前を "nyandoku-asc" にする
-#   - 環境変数グループ "nyandoku_secrets"（Secure にチェック）:
-#       ADMOB_IOS_APP_ID            AdMob の iOS アプリ ID（ca-app-pub-…~…）
-#       VITE_ADMOB_BANNER_IOS       AdMob の iOS バナー広告ユニット ID（ca-app-pub-…/…）
-#       VITE_ADMOB_INTERSTITIAL_IOS AdMob の iOS インタースティシャル広告ユニット ID（ca-app-pub-…/…）
-#       VITE_ADMOB_REWARDED_IOS     AdMob の iOS リワード広告ユニット ID（ヒントの追加用。無ければテスト用 ID で動く）
-#       APP_STORE_APPLE_ID          App Store Connect のアプリの Apple ID（数字）
-#       CERTIFICATE_PRIVATE_KEY     配布用証明書の RSA 秘密鍵（PEM 全文。一度作って使い回す）
-#   上の 3 つが無いときは Google のテスト用広告のまま出来上がる（審査には出さないこと）。
-
+# ニャンクを Codemagic（クラウドの Mac）でビルドして TestFlight の内部テストへ送る設定。
+# tools/pack.sh が nyandoku のニャンク用ブランチへ写し、登録済みの nyandoku で手動で流す。ねこパズル日和の配信用ブランチとは別。
+# 署名の鍵（環境変数グループ nyandoku_secrets の CERTIFICATE_PRIVATE_KEY）と、App Store Connect の連携 nyandoku-asc は共用。
 workflows:
-  ios-testflight:
-    name: iOS → TestFlight
-    max_build_duration: 40
+  nyank-register:
+    name: ニャンク 1 登録を確かめる（Bundle ID）
+    max_build_duration: 10
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: nyandoku-asc
+    environment:
+      node: 24
+      vars:
+        ASC_MODE: register
+    scripts:
+      - name: 登録
+        script: node tools/asc.mjs
+  nyank-testflight:
+    name: ニャンク 2 ビルドして TestFlight へ
+    max_build_duration: 50
     instance_type: mac_mini_m2
     integrations:
       app_store_connect: nyandoku-asc
     environment:
       groups:
         - nyandoku_secrets
+        - nyank_ads # ニャンクの広告の ID（NYANK_ADMOB_APP_ID / NYANK_ADMOB_BANNER / NYANK_ADMOB_INTERSTITIAL）
       node: 24
       xcode: latest
-      cocoapods: default
       vars:
-        BUNDLE_ID: com.masatomasa.nyandoku
         XCODE_PROJECT: ios/App/App.xcodeproj
         XCODE_SCHEME: App
-    # triggering を書かない = 手動実行のみ（無料枠の 500 分を勝手に使わないため）
-    cache:
-      cache_paths:
-        - $HOME/.npm
     scripts:
       - name: 依存を入れる
-        script: npm ci
-      - name: Web をアプリ用にビルドして iOS へ同期
+        script: npm ci --ignore-scripts
+      - name: iOS へ同期
         script: |
-          npm run build:app
-          npx cap sync ios
-      - name: 本番の AdMob アプリ ID を差し込む
-        script: node scripts/set-admob-ids.mjs
-      - name: 署名の準備（App Store Connect API キーで自動）
+          node tools/target.mjs --check
+          npm run cap:sync
+          node tools/ads.mjs
+          echo "BUNDLE_ID=$(node tools/target.mjs bundleId)" >> "$CM_ENV"
+          echo "APPLE_ID=$(node tools/asc.mjs appid)" >> "$CM_ENV"
+      - name: 署名の準備
         script: |
           keychain initialize
-          app-store-connect fetch-signing-files "$BUNDLE_ID"             --type IOS_APP_STORE --create             --certificate-key "$CERTIFICATE_PRIVATE_KEY"
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE --create \
+            --certificate-key "$CERTIFICATE_PRIVATE_KEY"
           keychain add-certificates
-          xcode-project use-profiles
-      - name: ビルド番号を TestFlight の最新 + 1 にする
+          xcode-project use-profiles --custom-export-options "$(node tools/target.mjs --export-options)"
+      - name: ビルド番号
         script: |
-          LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" || echo 0)
-          NEXT=$((LATEST + 1))
+          LATEST=0
+          if [ -n "$APPLE_ID" ]; then LATEST=$(app-store-connect get-latest-testflight-build-number "$APPLE_ID" || echo 0); fi
+          NEXT=$((${LATEST:-0} + 1)); MIN=$(node tools/target.mjs minBuild)
+          if [ "$NEXT" -lt "$MIN" ]; then NEXT=$MIN; fi
           echo "build number: $NEXT"
+          echo "NYANK_BUILD=$NEXT" >> "$CM_ENV"
           sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $NEXT;/g" "$XCODE_PROJECT/project.pbxproj"
       - name: ipa を作る
+        script: xcode-project build-ipa --project "$XCODE_PROJECT" --scheme "$XCODE_SCHEME"
+      - name: 送る（アプリの登録がまだなら、作れたことだけ確かめて終わる）
         script: |
-          xcode-project build-ipa \
-            --project "$XCODE_PROJECT" \
-            --scheme "$XCODE_SCHEME"
+          if [ -z "$APPLE_ID" ]; then echo "アプリの登録がまだ無いので送らない"; exit 0; fi
+          app-store-connect publish --path build/ios/ipa/*.ipa
+      - name: 処理を待ち、内部テストに入れる
+        script: |
+          if [ -z "$APPLE_ID" ]; then exit 0; fi
+          ASC_MODE=deliver node tools/asc.mjs
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
-    publishing:
-      app_store_connect:
-        auth: integration
-        submit_to_testflight: true   # TestFlight に送る（審査提出は App Store Connect で手動）
+  nyank-internal:
+    name: ニャンク 3 内部テストを整える（ビルドしない）
+    max_build_duration: 25
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: nyandoku-asc
+    environment:
+      node: 24
+      vars:
+        ASC_MODE: deliver
+    scripts:
+      - name: 整える
+        script: node tools/asc.mjs
+  nyank-store-read:
+    name: ニャンク 4 掲載情報を読むだけ
+    max_build_duration: 10
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: nyandoku-asc
+    environment:
+      node: 24
+      vars:
+        ASC_MODE: read
+    scripts:
+      - name: 読む
+        script: node tools/asc-read.mjs
