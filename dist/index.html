@@ -54,10 +54,10 @@ function art(name) {
 }
 const ART_LIST = ['player', 'sleepy', 'tabby', 'calico', 'fluffy', 'tuxedo', 'siamese', 'kitten', 'lid', 'mother']
   .flatMap(n => [`spr_cat_${n}_cart`, `spr_cat_${n}_head`])
-  .concat(TANKS.filter(t => t.price).flatMap(t => [`spr_tank_${t.id}_cart`, `spr_tank_${t.id}_head`]), ['spr_cat_sleepy_head_awake', 'spr_lid', 'spr_bell_pink'])
+  .concat(TANKS.filter(t => t.price).flatMap(t => [`spr_tank_${t.id}_cart`, `spr_tank_${t.id}_head`]), ['spr_cat_sleepy_head_awake', 'spr_cat_fluffy_shorn_cart', 'spr_cat_fluffy_shorn_head', 'spr_lid', 'spr_bell_pink'])
   .concat(['env_rock_1', 'env_rock_2', 'env_rock_3', 'env_grass_full', 'env_grass_half', 'env_grass_low', 'env_stubble', 'env_stream_water'])
   .concat(['spr_bell_silver', 'spr_bell_gold', 'spr_bell_fire_silver', 'spr_bell_fire_gold', 'spr_niboshi', 'fx_puff',
-    'fx_fur_1', 'fx_fur_2', 'fx_fur_3', 'fx_leaf_1', 'fx_leaf_2', 'fx_leaf_3', 'env_meadow', 'env_fence_corner', 'env_fence_post', 'env_fence_rail_h', 'env_fence_rail_v',
+    'fx_fur_1', 'fx_fur_2', 'fx_fur_3', 'fx_fur_cream_1', 'fx_fur_cream_2', 'fx_fur_cream_3', 'fx_leaf_1', 'fx_leaf_2', 'fx_leaf_3', 'env_meadow', 'env_fence_corner', 'env_fence_post', 'env_fence_rail_h', 'env_fence_rail_v',
     'ui_title', 'ui_card', 'ui_btn_main', 'ui_btn_main_pressed', 'ui_btn_sub', 'ui_btn_sub_pressed', 'ui_btn_pause']);
 // Draw an image stretched to w×h while its corners keep their size (c = corner size in the source, d = on screen).
 function nine(im, x, y, w, h, c, d) {
@@ -316,6 +316,7 @@ function loadSave() {
     delete d.owned; delete d.equip; delete d.cleared; d.v = 2;
   }
   d.marks = d.marks || {};
+  for (const id of new Set(d.tanks || [])) if (GONE_TANKS[id]) { d.fish += GONE_TANKS[id].price; d.refund = GONE_TANKS[id].price; d.gone = id; } // dropped from the list below, so paid once
   d.tanks = (d.tanks || []).filter(id => TANKS.some(t => t.id === id));
   if (!d.tanks.includes('std')) d.tanks.unshift('std');
   if (!d.tanks.includes(d.tank)) d.tank = 'std';
@@ -332,7 +333,7 @@ const tankOf = id => TANKS.find(t => t.id === id) || TANKS[0];
 function pstat() {
   const q = tankOf(saved.tank);
   return { id: q.id, bell: q.bell, shots: q.shots ?? tune.player_shots, fire_cd: q.fire_cd ?? tune.player_fire_cd, fan: q.fan || 1, spread: q.spread || 0,
-    speed: q.speed ?? tune.player_speed, turn: q.turn ?? tune.player_turn, armor: q.armor || 0, swim: q.swim || 0, mow: !!q.mow };
+    speed: q.speed ?? tune.player_speed, turn: q.turn ?? tune.player_turn, armor: q.armor || 0, swim: q.swim || 0 };
 }
 function goScene(s) { scene = s; sceneT = 0; ptrs.clear(); fireReq.length = 0; }
 
@@ -348,7 +349,7 @@ const heat = i => 1 + (HEAT.max - 1) * clamp((i + 1 - HEAT.from) / (HEAT.to - HE
 function targetTime(i) { let n = 0; for (const ch of STAGES[i].join('')) { const k = KINDS[ch]; if (k) n += (k.hp || 1) + (k.guard ? 1 : 0) + (k.call ? 1 : 0); } return FISH.time.base + FISH.time.cat * n; }
 function outfit() { // put the chosen tank under the player
   const p = state.player; if (!p) return;
-  const ps = pstat(); p.armor = ps.armor; p.swim = ps.swim > 0; p.mow = ps.mow; p.tank = ps.id; p.inv = 0;
+  const ps = pstat(); p.armor = ps.armor; p.swim = ps.swim > 0; p.tank = ps.id; p.inv = 0;
 }
 function reset() { newRun(Number(params.get('stage') || 1) - 1 || 0); } // the starter's hook: a fresh game
 
@@ -386,7 +387,7 @@ const enemiesAlive = () => state.tanks.filter(t => t.team === 'e' && t.alive).le
 
 // ---- Grid and collision ----------------------------------------------------------------
 function cellAt(c, r) { return (c < 0 || r < 0 || c >= COLS || r >= ROWS) ? 1 : state.grid[r][c]; }
-const solidTank = (c, r, t) => { const v = cellAt(c, r); return v === 1 || (v === 2 && !(t && t.mow)) || (v === 3 && !(t && t.swim)); }; // t: a tank that may pass more
+const solidTank = (c, r, t) => { const v = cellAt(c, r); return v === 1 || v === 2 || (v === 3 && !(t && t.swim)); }; // t: a tank that may pass more
 const solidBullet = (c, r) => { const v = cellAt(c, r); return v === 1 || v === 2; }; // low blocks let bullets pass
 const bulletSolidAt = (x, y) => solidBullet(Math.floor(x), Math.floor(y));
 function circleHitsGrid(x, y, rad, t) {
@@ -410,8 +411,6 @@ function moveTank(t, mx, my) {
   if (mx && !tankBlocked(t, t.x + mx, t.y)) { t.x += mx; moved += Math.abs(mx); }
   if (my && !tankBlocked(t, t.x, t.y + my)) { t.y += my; moved += Math.abs(my); }
   if (moved > 0) {
-    if (t.mow) for (let r = Math.floor(t.y - t.rad); r <= Math.floor(t.y + t.rad); r++) for (let c = Math.floor(t.x - t.rad); c <= Math.floor(t.x + t.rad); c++)
-      if (cellAt(c, r) === 2 && Math.hypot(clamp(t.x, c, c + 1) - t.x, clamp(t.y, r, r + 1) - t.y) < t.rad) cutGrass(c, r);
     t.treadPh += moved * C; t.treadAcc += moved;
     while (t.treadAcc > 0.22) { // pressed-down grass behind the wheels
       t.treadAcc -= 0.22;
@@ -489,16 +488,16 @@ function feedback(tier) {
 function destroyTank(t) {
   if (!t.alive || t.inv > 0 || t.jump) return;
   if (t.team === 'p') run.hurt = true; // no ノーミス any more
-  if (t.team === 'p' && t.armor > 0) { // a heavy tank shrugs it off
+  if (t.team === 'p' && t.armor > 0) { // the plates of a heavy tank take it and fall off: what is left is a plain cart
     t.armor--; t.inv = 0.8; t.hurtT = 0.35;
-    puff(t.x, t.y, 8, 0.25, '#ffffff');
+    puff(t.x, t.y, 8, 0.25, '#ffffff'); plates(t);
     state.parts.push({ kind: 'flash', x: t.x, y: t.y, life: 0, max: 0.18, size: t.rad * 1.1 });
     feedback('medium'); sfx('clang'); events.push({ kind: 'armor' });
     return;
   }
-  if (t.hp > 1) { // a cat that takes more than one bell
+  if (t.hp > 1) { // 長毛猫: the thick fur takes it and comes off
     t.hp--; t.hurtT = 0.35; t.inv = 0.25;
-    puff(t.x, t.y, 8, 0.25, '#ffffff'); fur(t.x, t.y, 8, t.col);
+    puff(t.x, t.y, 8, 0.25, '#ffffff'); picChips(t.x, t.y, 16, t.col, 'fx_fur_cream');
     feedback('small'); sfx('hurt'); events.push({ kind: 'hurt', team: t.team });
     if (t.ai) t.ai.awake = true;
     return;
@@ -779,6 +778,13 @@ function chips(x, y, n, col) {
 }
 function picChips(x, y, n, col, pic) { const k = state.parts.length; chips(x, y, n, col); for (let i = k; i < state.parts.length; i++) { state.parts[i].pic = `${pic}_${1 + (i % 3)}`; state.parts[i].size *= 1.6; } }
 const leaves = (x, y, n) => picChips(x, y, n, frand() < 0.5 ? '#5f9a3a' : '#8cc05a', 'fx_leaf');
+function plates(t) { // the iron sides and wheels of the heavy cart, cut out of its picture, fly off
+  for (const [sx, sy] of [[0, 0], [0, 1], [1, 0], [1, 1]]) {
+    const a = t.a + (sx ? 1 : -1) * (Math.PI / 2 + (sy ? 0.5 : -0.5)), s = 4 + frand() * 1.5;
+    state.parts.push({ kind: 'chip', x: t.x + Math.cos(a) * 0.25, y: t.y + Math.sin(a) * 0.25, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0, max: 1.1,
+      size: 0.2, col: '#77787c', rot: t.a + Math.PI / 2, vr: (sx ? 1 : -1) * (6 + frand() * 4), pic: 'spr_tank_heavy_cart', crop: [sx ? 0.72 : 0, sy ? 0.5 : 0.1, 0.28, 0.4] });
+  }
+}
 const fur = (x, y, n, col) => picChips(x, y, n, col, 'fx_fur');
 function updateFx(dt) {
   for (const q of state.parts) {
@@ -790,7 +796,7 @@ function updateFx(dt) {
   for (const m of state.marks) m.age += dt;
   if (state.marks.length && state.marks[0].age > 14) state.marks = state.marks.filter(m => m.age < 14);
   state.trauma = Math.max(0, (state.trauma || 0) - dt * 1.6);
-  for (const t of state.tanks) { t.rat = lerp(t.rat, t.alive && !t.jump ? t.moving : 0, 0.25); t.recoil = Math.max(0, t.recoil - dt * 6); if (t.inv) t.inv = Math.max(0, t.inv - dt); }
+  for (const t of state.tanks) { t.rat = lerp(t.rat, t.alive && !t.jump ? t.moving : 0, 0.25); t.recoil = Math.max(0, t.recoil - dt * 6); if (t.inv) t.inv = Math.max(0, t.inv - dt); if (t.team === 'p') t.hurtT = Math.max(0, t.hurtT - dt); }
 }
 
 // ---- にぼし: beaten cats drop one; drive over it to pick it up. They are yours once the stage is cleared,
@@ -938,25 +944,23 @@ const scenes = {
 function startGame(stage) { newRun(stage); startStage(); }
 // ---- The tank shop: look at a tank, buy it with にぼし, ride it -----------------------------------
 const shop = { from: 'title', sel: 'std', msg: '', msgT: 0 };
-function openShop(from) { saved.refund = 0; save(saved); shop.from = from; shop.sel = saved.tank; shop.msg = ''; goScene('shop'); }
+function openShop(from) { saved.refund = 0; delete saved.gone; save(saved); shop.from = from; shop.sel = saved.tank; shop.msg = ''; goScene('shop'); }
 function closeShop() { if (shop.from === 'clear') nextStage(); else goScene(shop.from); }
 function say(t) { shop.msg = t; shop.msgT = sceneT; }
-function shopCards() { // four across, two rows, under the big card
-  const top = topPad + 714, w = 164, h = 200, gap = 10;
-  return TANKS.map((q, i) => ({ q, x: W / 2 + (i % 4 - 1.5) * (w + gap), y: top + Math.floor(i / 4) * (h + 14), w, h }));
+function shopCards() { // seven tanks under the big card: four, then three in the middle
+  const top = topPad + 680, w = 164, h = 200, gap = 10;
+  return TANKS.map((q, i) => ({ q, x: W / 2 + (i < 4 ? i - 1.5 : i - 5) * (w + gap), y: top + Math.floor(i / 4) * (h + 14), w, h }));
 }
-// What a tank can do, in words and numbers you can compare. up = more is better; [better, worse] says it in a word.
+// What a tank can do, its own values only (user, 2027-01-01: 「その機体のだけ書くように。同じとか高いとか不要」): speeds as
+// a grade (GRADES in config.js), the bells it can have out at once as that many pictures of its own bell. No words for the bell, no comparison, no bounces, no endurance row.
 function specs(id) {
-  const q = tankOf(id);
-  const sp = q.speed ?? tune.player_speed, bs = bellSpeed(q.bell), cd = q.fire_cd ?? tune.player_fire_cd;
+  const q = tankOf(id), grade = (kind, v) => GRADES[kind].filter(([, from]) => v >= from).pop()[0];
   return [
-    { label: '移動の速さ', v: sp, unit: 'マス/秒', up: true, say: ['速い', '遅い'] },
-    { label: '鈴が飛ぶ速さ', v: bs, unit: 'マス/秒', up: true, say: ['速い', '遅い'] },
-    { label: '同時に撃てる鈴の数', v: q.shots ?? tune.player_shots, unit: '個', up: true, say: ['多い', '少ない'] },
-    { label: '次に撃てるまでの時間', v: cd, unit: '秒', up: false, say: ['短い', '長い'] },
-    { label: '鈴が跳ね返る回数', v: BELLS[q.bell].bounces, unit: '回', up: true, say: ['多い', '少ない'] },
-    { label: '被弾に耐える回数', v: q.armor || 0, unit: '回', up: true, say: ['多い', '少ない'] },
-  ].map(r => ({ ...r, s: `${r.v}` }));
+    { label: '移動の速さ', s: grade('move', q.speed ?? tune.player_speed) },
+    { label: '鈴が飛ぶ速さ', s: grade('bell', bellSpeed(q.bell)) },
+    { label: '連射の速さ', s: grade('rate', 1 / (q.fire_cd ?? tune.player_fire_cd)) },
+    { label: '同時に撃てる鈴', s: '', bell: q.bell, n: q.shots ?? tune.player_shots },
+  ];
 }
 function tapTank(q) { // one you own: get on. one you don't: look at it, the big button buys it
   cardPop = { id: q.id, t: sceneT }; shop.sel = q.id;
@@ -1250,7 +1254,7 @@ function drawTank(px, py, a, ta, col, size, o = {}) {
   ctx.fillStyle = `rgba(30,50,15,${0.28 - lift * 0.12})`; ctx.beginPath(); ctx.ellipse(px + 4 * k, py + 6 * k + lift * 10 * k, 0.48 * size * (1 - lift * 0.25), 0.42 * size * (1 - lift * 0.25), 0, 0, TAU); ctx.fill();
   const hy = -lift * 26 * k;
   const coatName = o.coat || (o.player ? 'player' : 'sleepy');
-  const own = o.player && o.tank && o.tank !== 'std' ? `spr_tank_${o.tank}` : `spr_cat_${coatName}`;
+  const own = o.player && o.tank && o.tank !== 'std' ? `spr_tank_${o.tank}` : `spr_cat_${coatName}${o.shorn ? '_shorn' : ''}`;
   const cartIm = art(own + '_cart'), headIm = (coatName === 'sleepy' && !o.sleep && art('spr_cat_sleepy_head_awake')) || art(own + '_head');
   if (cartIm && headIm) { drawCatSprite(cartIm, headIm, px + jx, py + jy - 2 * k + hy, a + ja, ta, S, k, o); return; }
   ctx.save(); ctx.translate(px + jx, py + jy - 2 * k + hy); ctx.rotate(a + ja);
@@ -1267,7 +1271,7 @@ function drawTank(px, py, a, ta, col, size, o = {}) {
   const bw = 0.8 * S, bh = 0.5 * S;
   ctx.fillStyle = shade(base, -0.32); rrect(-bw / 2, -bh / 2 + 2 * k, bw, bh, 12 * k); ctx.fill();
   ctx.fillStyle = base; rrect(-bw / 2, -bh / 2, bw, bh, 12 * k); ctx.fill();
-  if (cs.fluff) { ctx.fillStyle = base; for (let i = 0; i < 10; i++) { const u = i / 10 * TAU; ctx.beginPath(); ctx.arc(Math.cos(u) * bw * 0.48, Math.sin(u) * bh * 0.5, 7 * k, 0, TAU); ctx.fill(); } }
+  if (cs.fluff && !o.shorn) { ctx.fillStyle = base; for (let i = 0; i < 10; i++) { const u = i / 10 * TAU; ctx.beginPath(); ctx.arc(Math.cos(u) * bw * 0.48, Math.sin(u) * bh * 0.5, 7 * k, 0, TAU); ctx.fill(); } }
   if (cs.stripe) { ctx.strokeStyle = cs.stripe; ctx.lineWidth = 3.2 * k; ctx.lineCap = 'round'; for (const sx of [-0.24, -0.08, 0.08]) { ctx.beginPath(); ctx.moveTo(sx * S, -bh * 0.42); ctx.quadraticCurveTo(sx * S + 3 * k, 0, sx * S, bh * 0.42); ctx.stroke(); } }
   if (cs.patch) { ctx.fillStyle = cs.patch[0]; ctx.beginPath(); ctx.ellipse(-0.16 * S, -0.08 * S, 0.12 * S, 0.1 * S, 0.4, 0, TAU); ctx.fill(); ctx.fillStyle = cs.patch[1]; ctx.beginPath(); ctx.ellipse(0.14 * S, 0.1 * S, 0.1 * S, 0.08 * S, -0.3, 0, TAU); ctx.fill(); }
   if (cs.point) { ctx.fillStyle = cs.point; rrect(-bw / 2, -bh / 2, 0.14 * S, bh, 8 * k); ctx.fill(); }
@@ -1357,7 +1361,11 @@ function drawParts() {
   for (const q of state.parts) {
     const t = q.life / q.max, x = SX(q.x), y = SY(q.y);
     const pim = q.kind === 'puff' ? art('fx_puff') : q.pic ? art(q.pic) : null;
-    if (pim) { // the picture versions of the puff, the fur and the leaves
+    if (pim && q.crop) { // a piece cut out of a bigger picture (fractions of it: x, y, w, h)
+      const [a, b, w, h] = q.crop.map((v, i) => v * (i % 2 ? pim.height : pim.width)), k2 = C / pim.height;
+      ctx.globalAlpha = Math.min(1, (1 - t) * 2.5); ctx.save(); ctx.translate(x, y); ctx.rotate(q.rot);
+      ctx.drawImage(pim, a, b, w, h, -w * k2 / 2, -h * k2 / 2, w * k2, h * k2); ctx.restore();
+    } else if (pim) { // the picture versions of the puff, the fur and the leaves
       const sz = q.size * C * (q.kind === 'puff' ? 2.2 * (0.6 + t * 0.8) : 2.2);
       ctx.globalAlpha = q.kind === 'puff' ? (1 - t) * 0.9 : Math.min(1, (1 - t) * 2);
       ctx.save(); ctx.translate(x, y - (q.kind === 'puff' ? t * 10 : 0)); if (q.rot !== undefined) ctx.rotate(q.rot);
@@ -1427,12 +1435,8 @@ function drawWorld() {
   const drawT = t => {
     if (t.inv > 0 && t.hurtT <= 0 && Math.floor(t.inv * 14) % 2) return; // blink while the armour just saved it
     drawTank(SX(t.x), SY(t.y), t.a, t.ta, t.col, C * (t.rad / tune.tank_radius), { rat: t.rat * tune.rattle, t: s.t, id: t.id, treadPh: t.treadPh, recoil: t.recoil,
-      player: t.team === 'p', tank: t.tank, coat: t.k ? t.k.coat : 'player', sleep: t.ai && !t.ai.awake, jump: jumpHeight(t), hurt: t.hurtT > 0 ? t.hurtT / 0.35 : 0 });
+      player: t.team === 'p', tank: t.tank === 'heavy' && !t.armor ? 'std' : t.tank, shorn: !!t.k && t.hp < t.k.hp, coat: t.k ? t.k.coat : 'player', sleep: t.ai && !t.ai.awake, jump: jumpHeight(t), hurt: t.hurtT > 0 ? t.hurtT / 0.35 : 0 });
     if (t.ai && !t.ai.awake) { const zt = (s.t * 0.8 + t.id * 0.3) % 1; ctx.globalAlpha = 1 - zt; text('z', SX(t.x) + 14 + zt * 10, SY(t.y) - 24 - zt * 22, 22 + zt * 8, '#fffdf2', 'center', 900); ctx.globalAlpha = 1; }
-    const hearts = t.k && t.k.hp > 1 ? t.hp : t.armor > 0 ? t.armor + 1 : 0;
-    if (hearts) { // the hits it still takes, as small hearts
-      for (let i = 0; i < hearts; i++) { const hx = SX(t.x) + (i - (hearts - 1) / 2) * 12, hy = SY(t.y) + t.rad * C + 12; ctx.fillStyle = '#e8566a'; ctx.beginPath(); ctx.arc(hx - 2.5, hy, 3.2, 0, TAU); ctx.arc(hx + 2.5, hy, 3.2, 0, TAU); ctx.lineTo(hx, hy + 6); ctx.fill(); }
-    }
   };
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) { const v = s.grid[r][c]; if (v === 1 || v === 2) drawBlock(c, r, v); }
@@ -1560,7 +1564,7 @@ function drawTitle() {
   ctx.restore();
   drawButtons();
   text(art('ui_title') ? '音は試作中です' : '絵と音は試作中です', W / 2, H - botPad - 40, 23, 'rgba(255,248,230,0.75)', 'center', 700);
-  if (saved.refund > 0) text(`改造パーツの代金、煮干し${saved.refund}匹を返しました`, W / 2, H - botPad - 84, 25, CREAM, 'center', 800);
+  if (saved.refund > 0) text(saved.gone ? `${GONE_TANKS[saved.gone].name}は廃止しました。代金の煮干し${saved.refund}匹を返しました` : `改造パーツの代金、煮干し${saved.refund}匹を返しました`, W / 2, H - botPad - 84, 25, CREAM, 'center', 800);
 }
 function drawHowto() {
   dim();
@@ -1643,24 +1647,18 @@ function drawPurse() {
 function drawShop() {
   textStroke('戦車', W / 2, topPad + 54, 50, '#fffdf2', INK, 10);
   drawPurse();
-  // the one you are looking at, beside the one you ride now
-  const q = tankOf(shop.sel), cmp = saved.tank !== q.id, top = topPad + 98, h = 500, L = W / 2 - 300, R = W / 2 + 294;
+  // the one you are looking at
+  const q = tankOf(shop.sel), top = topPad + 98, h = 466, L = W / 2 - 300, R = W / 2 + 294;
   drawPlaque(W / 2, top + h / 2, 690, h);
   drawTank(L + 62, top + 92, -Math.PI / 2 + Math.sin(sceneT * 0.8) * 0.3, -Math.PI / 2 + Math.sin(sceneT * 1.3) * 0.5, PLAYER_COL, 116, { player: true, coat: 'player', tank: q.id, rat: 0.6, t: sceneT });
   text(q.name, L + 144, top + 66, 40, INK, 'left', 900);
   textLines(q.note, L + 144, top + 112, 26, '#a0452a', 'left', 462, 900);
-  const now = specs(saved.tank), y0 = top + 172, xOld = R - 278, xNew = R - 232;
-  if (cmp) { text(`今の${tankOf(saved.tank).name}`, xOld + 12, y0, 23, OLIVE, 'right', 800); text('→', xOld + 29, y0, 23, OLIVE, 'center', 900); text(q.name, xNew, y0, 23, OLIVE, 'left', 800); }
-  specs(q.id).forEach((r, i) => {
-    const y = y0 + 40 + i * 42, d = Math.abs(r.v - now[i].v) < 1e-6 ? 0 : (r.v > now[i].v) === r.up ? 1 : -1;
-    if (i % 2 === 0) { ctx.fillStyle = 'rgba(111,138,69,0.13)'; rrect(L - 8, y - 21, R - L + 16, 42, 10); ctx.fill(); }
-    text(r.label, L + 2, y + 1, 26, INK, 'left', 800);
-    if (cmp) { text(now[i].s, xOld + 12, y + 1, 26, OLIVE, 'right', 800); text('→', xOld + 29, y + 1, 23, OLIVE, 'center', 900); }
-    const x = cmp ? xNew : R - 150; text(r.s, x, y + 1, 30, INK, 'left', 900);
-    text(r.unit, x + ctx.measureText(r.s).width + 4, y + 2, 23, INK, 'left', 800);
-    if (!cmp) return;
-    if (!d) { text('同じ', R, y + 1, 24, '#8c8467', 'right', 800); return; }
-    text(`${d > 0 ? '▲' : '▼'}${r.say[d > 0 ? 0 : 1]}`, R, y + 1, 25, d > 0 ? '#2f7a2a' : '#b5372a', 'right', 900);
+  specs(q.id).forEach((r, i) => { // one column of values; the last row is pictures only
+    const y = top + 206 + i * 60, x = L + 318;
+    if (i % 2 === 0) { ctx.fillStyle = 'rgba(111,138,69,0.13)'; rrect(L - 8, y - 30, R - L + 16, 60, 12); ctx.fill(); }
+    text(r.label, L + 10, y + 1, 30, INK, 'left', 800);
+    for (let k = 0; k < (r.n || 0); k++) drawBellAt(x + 18 + k * 44, y + (BELLS[r.bell].fast ? 5 : 0), 16, r.bell, Math.PI / 2);
+    text(r.s, x, y + 1, 32, INK, 'left', 900);
   });
   for (const c of shopCards()) {
     const t = c.q, own = saved.tanks.includes(t.id), on = saved.tank === t.id, sel = shop.sel === t.id, x = c.x - c.w / 2, cy = c.y - c.h / 2;
