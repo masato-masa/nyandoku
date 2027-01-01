@@ -36,7 +36,9 @@ export const APP = '6843577384';
 const WRITABLE = /^\/v1\/(appStoreVersions|appStoreVersionLocalizations|appInfoLocalizations|appStoreReviewDetails|appAssetLibraryImages|appAssetLibraryPlacements|appAssetLibraryPlacementOrderingRequests)(\/|$)/;
 /** 提出の回（作者の「提出して」のあとだけ流す asc-submit）で出せるもの: 審査メモと、審査への提出だけ */
 const SUBMITTABLE = /^\/v1\/(appStoreReviewDetails|reviewSubmissions|reviewSubmissionItems)(\/|$)/;
-const allowed = (path) => ({ write: WRITABLE, submit: SUBMITTABLE })[process.env.ASC_MODE]?.test(path) ?? false;
+/** 公開の回（作者の「リリースして」のあとだけ流す asc-release）で出せるもの: 公開の依頼だけ */
+const RELEASABLE = /^\/v1\/appStoreVersionReleaseRequests$/;
+const allowed = (path) => ({ write: WRITABLE, submit: SUBMITTABLE, release: RELEASABLE })[process.env.ASC_MODE]?.test(path) ?? false;
 export async function api(method, path, body) {
   if (method !== 'GET' && !allowed(path)) throw new Error(`この回では出せない: ${method} ${path}`);
   for (let i = 0; ; i++) {

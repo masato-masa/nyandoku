@@ -65,3 +65,17 @@ workflows:
           ls "$CM_BUILD_DIR/pay"
       - name: 提出する
         script: node tools/asc/submit.mjs "$CM_BUILD_DIR/pay"
+  # 作者の「リリースして」をもらったときだけ流す。2.0（ビルド 17）が承認済みで公開待ちのときだけ公開を頼む。ほかの状態なら読むだけ。
+  asc-release:
+    name: 2.0を公開する（承認済みのときだけ）
+    max_build_duration: 15
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: nyandoku-asc
+    environment:
+      node: 24
+      vars:
+        ASC_MODE: release
+    scripts:
+      - name: 公開する
+        script: node tools/asc/release.mjs
